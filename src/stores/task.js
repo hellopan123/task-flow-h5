@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { taskApi } from '@/api'
 
 export const useTaskStore = defineStore('task', () => {
   const tasks = ref([])
+  const taskStat = ref({});
   const currentTask = ref(null)
 
   // 模拟任务数据
@@ -189,6 +191,20 @@ export const useTaskStore = defineStore('task', () => {
     return task
   }
 
+  async function getStatsByOwnerId(owner_id) {
+
+    try {
+      const result = await taskApi.getStatsByOwnerId(owner_id)
+      taskStat.value = result || {}
+      return taskStat.value
+    } catch (error) {
+      console.error('获取任务统计失败:', error)
+      taskStat.value = []
+      return []
+    } finally {
+
+    }
+  }
   return {
     tasks,
     currentTask,
@@ -197,6 +213,7 @@ export const useTaskStore = defineStore('task', () => {
     getTaskById,
     createTask,
     batchCreateTasks,
-    updateTaskStatus
+    updateTaskStatus,
+    getStatsByOwnerId
   }
 })

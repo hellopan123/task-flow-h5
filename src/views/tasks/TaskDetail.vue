@@ -1,80 +1,201 @@
 <template>
   <div class="page-container">
+    <!-- 背景装饰 -->
+    <div class="bg-decoration">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+    </div>
+
     <!-- 顶部导航 -->
     <div class="navbar">
-      <button class="back-btn" @click="$router.back()">←</button>
+      <button class="back-btn" @click="$router.back()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </button>
       <span class="navbar-title">任务详情</span>
-      <span class="more-btn">⋮</span>
+      <button class="more-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="1"/>
+          <circle cx="19" cy="12" r="1"/>
+          <circle cx="5" cy="12" r="1"/>
+        </svg>
+      </button>
     </div>
 
     <div class="detail-content" v-if="task">
-      <!-- 任务标题 -->
-      <div class="task-title-section">
-        <span class="priority-tag" :class="`priority-${task.priority}`">
+      <!-- 任务标题卡片 -->
+      <div class="task-header-card">
+        <div class="task-priority" :class="`priority-${task.priority}`">
+          <span class="priority-dot"></span>
           {{ getPriorityText(task.priority) }}
-        </span>
-        <h2>{{ task.title }}</h2>
+        </div>
+        <h2 class="task-title">{{ task.title }}</h2>
+        <div class="task-meta">
+          <div class="meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+            </svg>
+            <span>{{ task.requirement_name }}</span>
+          </div>
+        </div>
       </div>
 
-      <!-- 状态信息 -->
+      <!-- 状态进度条 -->
+      <div class="status-progress">
+        <div class="progress-step" :class="{ active: task.status >= 1, current: task.status === 1 }">
+          <div class="step-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+            </svg>
+          </div>
+          <span class="step-label">待处理</span>
+        </div>
+        <div class="progress-line" :class="{ active: task.status >= 2 }"></div>
+        <div class="progress-step" :class="{ active: task.status >= 2, current: task.status === 2 }">
+          <div class="step-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12,6 12,12 16,14"/>
+            </svg>
+          </div>
+          <span class="step-label">进行中</span>
+        </div>
+        <div class="progress-line" :class="{ active: task.status >= 3 }"></div>
+        <div class="progress-step" :class="{ active: task.status >= 3, current: task.status === 3 }">
+          <div class="step-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+              <polyline points="22,4 12,14.01 9,11.01"/>
+            </svg>
+          </div>
+          <span class="step-label">已完成</span>
+        </div>
+      </div>
+
+      <!-- 任务信息 -->
       <div class="info-card">
-        <div class="info-row">
-          <span class="info-label">状态</span>
-          <select v-model="task.status" class="status-select" :class="`status-${task.status}`">
-            <option value="1">待处理</option>
-            <option value="2">进行中</option>
-            <option value="3">已完成</option>
-            <option value="4">已关闭</option>
-          </select>
+        <div class="info-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>任务信息</span>
         </div>
-        <div class="info-row">
-          <span class="info-label">负责人</span>
-          <span>{{ task.owner_name || '未指派' }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">创建人</span>
-          <span>张三</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">截止日期</span>
-          <span>{{ task.due_date || '-' }}</span>
-        </div>
-        <div class="info-row">
-          <span class="info-label">创建时间</span>
-          <span>{{ task.create_time }}</span>
+        <div class="info-list">
+          <div class="info-row">
+            <span class="info-label">当前状态</span>
+            <span class="status-badge" :class="`status-${task.status}`">
+              {{ getStatusText(task.status) }}
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">负责人</span>
+            <div class="info-value with-avatar" v-if="task.owner_name">
+              <div class="avatar">{{ task.owner_name.charAt(0) }}</div>
+              {{ task.owner_name }}
+            </div>
+            <span class="info-value unassigned" v-else>待指派</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">创建人</span>
+            <span class="info-value">张三</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">截止日期</span>
+            <span class="info-value" v-if="task.due_date">{{ task.due_date }}</span>
+            <span class="info-value empty" v-else>未设置</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">创建时间</span>
+            <span class="info-value">{{ task.create_time }}</span>
+          </div>
         </div>
       </div>
 
       <!-- 任务描述 -->
-      <div class="section">
-        <div class="section-title">任务描述</div>
+      <div class="section-card">
+        <div class="section-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>任务描述</span>
+        </div>
         <div class="description">{{ task.description || '暂无描述' }}</div>
       </div>
 
       <!-- 附件 -->
-      <div class="section">
+      <div class="section-card">
         <div class="section-header">
-          <span class="section-title">📎 附件 (0)</span>
-          <span class="add-btn">上传</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+          </svg>
+          <span>附件</span>
+          <span class="count">0</span>
+          <button class="add-btn">上传</button>
+        </div>
+        <div class="empty-attachments">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+          </svg>
+          <span>暂无附件</span>
         </div>
       </div>
 
       <!-- 评论 -->
-      <div class="section">
+      <div class="section-card">
         <div class="section-header">
-          <span class="section-title">💬 评论 (0)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+          <span>评论</span>
+          <span class="count">0</span>
         </div>
         <div class="comment-input">
           <input type="text" placeholder="添加评论..." />
+          <button class="send-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22,2 15,22 11,13 2,9"/>
+            </svg>
+          </button>
         </div>
       </div>
 
       <!-- 操作按钮 -->
       <div class="action-buttons">
-        <button class="btn" @click="showAssignDialog = true">指派</button>
-        <button class="btn primary" @click="handleStart" v-if="task.status === 1">开始</button>
-        <button class="btn success" @click="showCompleteDialog = true" v-if="task.status === 2">完成</button>
-        <button class="btn" @click="handleClose" v-if="task.status === 3">审核关闭</button>
+        <button class="btn secondary" @click="showAssignDialog = true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          指派
+        </button>
+        <button class="btn primary" @click="handleStart" v-if="task.status === 1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+          开始
+        </button>
+        <button class="btn success" @click="showCompleteDialog = true" v-if="task.status === 2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+            <polyline points="22,4 12,14.01 9,11.01"/>
+          </svg>
+          完成
+        </button>
+        <button class="btn" @click="handleClose" v-if="task.status === 3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+          </svg>
+          关闭
+        </button>
       </div>
     </div>
 
@@ -83,52 +204,68 @@
       <div class="dialog-content" @click.stop>
         <div class="dialog-header">
           <span>完成任务</span>
-          <button @click="showCompleteDialog = false">×</button>
+          <button class="close-btn" @click="showCompleteDialog = false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
         <div class="dialog-body">
           <div class="form-item">
-            <label>任务完整截图 *</label>
-            <div class="upload-box">📷 点击上传截图</div>
+            <label>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21,15 16,10 5,21"/>
+              </svg>
+              任务完整截图 <span class="required">*</span>
+            </label>
+            <div class="upload-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21,15 16,10 5,21"/>
+              </svg>
+              <span>点击上传截图</span>
+            </div>
           </div>
           <div class="form-item">
-            <label>资料文件</label>
-            <div class="upload-box">📁 点击上传文件</div>
+            <label>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                <polyline points="14,2 14,8 20,8"/>
+              </svg>
+              资料文件
+            </label>
+            <div class="upload-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                <polyline points="17,8 12,3 7,8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>点击上传文件</span>
+            </div>
           </div>
           <div class="form-item">
-            <label>备注信息</label>
-            <textarea rows="3" placeholder="请输入备注"></textarea>
+            <label>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+              </svg>
+              备注信息
+            </label>
+            <textarea class="form-textarea" rows="3" placeholder="请输入备注"></textarea>
           </div>
         </div>
         <div class="dialog-footer">
-          <button @click="showCompleteDialog = false">取消</button>
-          <button class="primary" @click="handleComplete">确认完成</button>
+          <button class="cancel-btn" @click="showCompleteDialog = false">取消</button>
+          <button class="confirm-btn" @click="handleComplete">确认完成</button>
         </div>
       </div>
     </div>
 
     <!-- 底部导航 -->
-    <div class="tabbar">
-      <div class="tab-item" @click="$router.push('/home')">
-        <span class="tab-icon">🏠</span>
-        <span class="tab-label">首页</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/projects')">
-        <span class="tab-icon">📁</span>
-        <span class="tab-label">项目</span>
-      </div>
-      <div class="tab-item active">
-        <span class="tab-icon">✓</span>
-        <span class="tab-label">任务</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/employees')">
-        <span class="tab-icon">👥</span>
-        <span class="tab-label">员工</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/profile')">
-        <span class="tab-icon">👤</span>
-        <span class="tab-label">我的</span>
-      </div>
-    </div>
+    <TabBar />
   </div>
 </template>
 
@@ -136,6 +273,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
+import TabBar from '@/components/TabBar.vue'
 
 const route = useRoute()
 const taskStore = useTaskStore()
@@ -147,6 +285,11 @@ const showCompleteDialog = ref(false)
 const getPriorityText = (priority) => {
   const map = { 1: '低', 2: '中', 3: '高', 4: '紧急' }
   return map[priority] || '中'
+}
+
+const getStatusText = (status) => {
+  const map = { 0: '未指派', 1: '待处理', 2: '进行中', 3: '已完成', 4: '已关闭' }
+  return map[status] || '待处理'
 }
 
 const handleStart = () => {
@@ -172,69 +315,303 @@ onMounted(() => {
 
 <style scoped>
 .page-container {
-  min-height: 100vh;
-  background: #f5f5f5;
-  padding-bottom: 70px;
+  min-height: calc(100vh - 72px);
+  background: #f8fafc;
+  padding-bottom: 80px;
+  position: relative;
+}
+
+.bg-decoration {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 320px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+}
+
+.blob-1 {
+  width: 200px;
+  height: 200px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  top: -50px;
+  right: -50px;
+}
+
+.blob-2 {
+  width: 150px;
+  height: 150px;
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  top: 150px;
+  left: -50px;
 }
 
 .navbar {
-  background: white;
-  padding: 50px 16px 16px;
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 50px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.back-btn, .more-btn { font-size: 20px; }
-.navbar-title { font-size: 18px; font-weight: 600; }
+.back-btn, .more-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: white;
+}
 
-.detail-content { padding: 16px; }
+.back-btn svg, .more-btn svg {
+  width: 20px;
+  height: 20px;
+}
 
-.task-title-section {
-  background: white;
-  border-radius: 12px;
+.navbar-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: white;
+}
+
+.detail-content {
+  position: relative;
+  z-index: 10;
   padding: 16px;
+}
+
+.task-header-card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.task-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 20px;
   margin-bottom: 12px;
 }
 
-.task-title-section h2 {
-  font-size: 18px;
-  margin-top: 10px;
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
-.priority-tag {
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 4px;
-}
-
-.priority-1 { background: #f0f0f0; color: #8c8c8c; }
+.priority-1 { background: #f5f5f5; color: #8c8c8c; }
+.priority-1 .priority-dot { background: #8c8c8c; }
 .priority-2 { background: #e6f7ff; color: #1890ff; }
+.priority-2 .priority-dot { background: #1890ff; }
 .priority-3 { background: #fffbe6; color: #faad14; }
+.priority-3 .priority-dot { background: #faad14; }
 .priority-4 { background: #fff1f0; color: #f5222d; }
+.priority-4 .priority-dot { background: #f5222d; }
+
+.task-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+.task-meta {
+  display: flex;
+  gap: 16px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #666;
+}
+
+.meta-item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.status-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+
+.step-icon svg {
+  width: 18px;
+  height: 18px;
+  color: #999;
+}
+
+.progress-step.active .step-icon {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.progress-step.active .step-icon svg {
+  color: white;
+}
+
+.progress-step.current .step-icon {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+}
+
+.step-label {
+  font-size: 11px;
+  color: #999;
+}
+
+.progress-step.active .step-label {
+  color: #333;
+  font-weight: 500;
+}
+
+.progress-line {
+  flex: 1;
+  height: 3px;
+  background: #e8e8e8;
+  margin: 0 -10px;
+  margin-bottom: 24px;
+  transition: all 0.3s;
+}
+
+.progress-line.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
 
 .info-card {
   background: white;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.info-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.info-header svg {
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f5f5f5;
 }
 
-.info-row:last-child { border: none; }
-.info-label { color: #999; }
+.info-row:last-child {
+  border-bottom: none;
+}
 
-.status-select {
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: none;
-  font-size: 13px;
+.info-label {
+  font-size: 14px;
+  color: #999;
+}
+
+.info-value {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.info-value.empty {
+  color: #ccc;
+}
+
+.info-value.unassigned {
+  color: #faad14;
+  font-weight: 500;
+}
+
+.info-value.with-avatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .status-1 { background: #fffbe6; color: #faad14; }
@@ -242,29 +619,100 @@ onMounted(() => {
 .status-3 { background: #f6ffed; color: #52c41a; }
 .status-4 { background: #f5f5f5; color: #999; }
 
-.section {
+.section-card {
   background: white;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
 .section-header {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12px;
 }
 
-.section-title { font-size: 15px; font-weight: 600; }
-.add-btn { color: #1890ff; }
+.section-header svg {
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
 
-.description { color: #666; margin-top: 8px; line-height: 1.6; }
+.section-header .count {
+  font-size: 12px;
+  color: #999;
+  font-weight: 400;
+  margin-left: auto;
+}
+
+.add-btn {
+  font-size: 13px;
+  color: #667eea;
+  font-weight: 500;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.description {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.7;
+}
+
+.empty-attachments {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px;
+  color: #ccc;
+}
+
+.empty-attachments svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+
+.comment-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f5f5f5;
+  border-radius: 24px;
+  padding: 4px;
+}
 
 .comment-input input {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  margin-top: 10px;
+  flex: 1;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.send-btn svg {
+  width: 16px;
+  height: 16px;
+  color: white;
 }
 
 .action-buttons {
@@ -276,19 +724,47 @@ onMounted(() => {
   left: 0;
   right: 0;
   background: white;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+  z-index: 50;
 }
 
 .btn {
   flex: 1;
-  padding: 12px;
-  border-radius: 8px;
+  padding: 14px;
+  border-radius: 12px;
   background: #f5f5f5;
   color: #333;
   font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
 }
 
-.btn.primary { background: #1890ff; color: white; }
-.btn.success { background: #52c41a; color: white; }
+.btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.btn.success {
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(82, 196, 26, 0.3);
+}
+
+.btn.secondary {
+  background: white;
+  border: 1px solid #e8e8e8;
+}
 
 .dialog-overlay {
   position: fixed;
@@ -300,82 +776,151 @@ onMounted(() => {
   display: flex;
   align-items: flex-end;
   z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .dialog-content {
   background: white;
   width: 100%;
-  border-radius: 16px 16px 0 0;
+  border-radius: 20px 20px 0 0;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
 .dialog-header {
   display: flex;
   justify-content: space-between;
-  padding: 16px;
-  border-bottom: 1px solid #eee;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #f0f0f0;
   font-size: 17px;
   font-weight: 600;
+  color: #333;
 }
 
-.dialog-body { padding: 16px; }
+.close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
 
-.form-item { margin-bottom: 16px; }
-.form-item label { display: block; margin-bottom: 8px; font-size: 14px; }
-.form-item input, .form-item textarea {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
+.close-btn svg {
+  width: 16px;
+  height: 16px;
+  color: #666;
+}
+
+.dialog-body {
+  padding: 20px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.form-item {
+  margin-bottom: 20px;
+}
+
+.form-item label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.form-item label svg {
+  width: 16px;
+  height: 16px;
+  color: #667eea;
+}
+
+.required {
+  color: #f5222d;
 }
 
 .upload-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   padding: 30px;
-  border: 2px dashed #ddd;
-  border-radius: 8px;
+  border: 2px dashed #e8e8e8;
+  border-radius: 12px;
   text-align: center;
   color: #999;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.upload-box:hover {
+  border-color: #667eea;
+  background: rgba(102, 126, 234, 0.05);
+}
+
+.upload-box svg {
+  width: 36px;
+  height: 36px;
+  color: #667eea;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  font-size: 14px;
+  resize: none;
+  background: #fafafa;
+}
+
+.form-textarea:focus {
+  border-color: #667eea;
+  outline: none;
+  background: white;
 }
 
 .dialog-footer {
   display: flex;
   gap: 12px;
-  padding: 16px;
-  border-top: 1px solid #eee;
+  padding: 20px;
+  border-top: 1px solid #f0f0f0;
 }
 
-.dialog-footer button {
+.cancel-btn, .confirm-btn {
   flex: 1;
-  padding: 12px;
-  border-radius: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+}
+
+.cancel-btn {
   background: #f5f5f5;
+  color: #666;
 }
 
-.dialog-footer button.primary {
-  background: #52c41a;
+.confirm-btn {
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
   color: white;
+  box-shadow: 0 4px 12px rgba(82, 196, 26, 0.3);
 }
-
-.tabbar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  background: white;
-  display: flex;
-  border-top: 1px solid #eee;
-  z-index: 100;
-}
-
-.tab-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.tab-item.active { color: #1890ff; }
-.tab-icon { font-size: 20px; }
-.tab-label { font-size: 12px; }
 </style>

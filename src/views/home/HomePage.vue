@@ -2,48 +2,108 @@
   <div class="page-container">
     <!-- 顶部导航 -->
     <div class="navbar">
-      <div class="navbar-title">任务协作</div>
-      <div class="navbar-actions">
-        <span class="nav-icon" @click="$router.push('/notifications')">🔔</span>
-        <span class="nav-icon" @click="$router.push('/profile/edit')">⚙️</span>
+      <div class="navbar-left">
+        <div class="user-avatar-mini">
+          <span>Z</span>
+        </div>
+        <div class="greeting">
+          <span class="greeting-text">你好，</span>
+          <span class="user-name">{{ userStore.userInfo?.nickname || '用户' }}</span>
+        </div>
+      </div>
+      <div class="navbar-right">
+        <button class="nav-icon-btn" @click="$router.push('/notifications')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+          <span class="notification-dot" v-if="unreadCount"></span>
+        </button>
       </div>
     </div>
 
-    <!-- 欢迎区域 -->
-    <div class="welcome-section">
-      <div class="welcome-text">欢迎回来，{{ userStore.userInfo?.nickname || '用户' }}</div>
-      <div class="welcome-date">{{ currentDate }}</div>
+    <!-- 日期显示 -->
+    <div class="date-section">
+      <div class="date-display">
+        <span class="date-day">{{ currentDay }}</span>
+        <div class="date-info">
+          <span class="date-week">{{ currentWeek }}</span>
+          <span class="date-year">{{ currentYear }}</span>
+        </div>
+      </div>
     </div>
 
-    <!-- 任务统计 -->
-    <div class="stats-section">
-      <div class="section-title">📊 我的任务统计</div>
+    <!-- 任务统计卡片 -->
+    <div class="stats-card">
+      <div class="stats-header">
+        <h2 class="stats-title">任务概览</h2>
+        <span class="stats-period">本周</span>
+      </div>
       <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num">{{ taskStats.pending }}</div>
-          <div class="stat-label">待处理</div>
+        <div class="stat-item" v-for="(stat, index) in taskStatsList" :key="index">
+          <div class="stat-icon" :style="{ background: stat.bgColor }">
+            <span v-html="stat.icon"></span>
+          </div>
+          <div class="stat-content">
+            <span class="stat-value">{{ stat.value }}</span>
+            <span class="stat-label">{{ stat.label }}</span>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-num in-progress">{{ taskStats.inProgress }}</div>
-          <div class="stat-label">进行中</div>
+      </div>
+    </div>
+
+    <!-- 快捷操作 -->
+    <div class="quick-actions">
+      <div class="action-item" @click="$router.push('/tasks/create')">
+        <div class="action-icon add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
         </div>
-        <div class="stat-card">
-          <div class="stat-num completed">{{ taskStats.completed }}</div>
-          <div class="stat-label">已完成</div>
+        <span>创建任务</span>
+      </div>
+      <div class="action-item" @click="$router.push('/tasks/batch-create')">
+        <div class="action-icon batch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <path d="M17 8l-5-5-5 5"/>
+            <path d="M12 3v12"/>
+          </svg>
         </div>
-        <div class="stat-card">
-          <div class="stat-num closed">{{ taskStats.closed }}</div>
-          <div class="stat-label">已关闭</div>
+        <span>批量导入</span>
+      </div>
+      <div class="action-item" @click="$router.push('/projects')">
+        <div class="action-icon project">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V9C21 7.89543 20.1046 7 19 7H13L11 5H5C3.89543 5 3 5.89543 3 7Z"/>
+          </svg>
         </div>
+        <span>项目管理</span>
+      </div>
+      <div class="action-item" @click="$router.push('/employees')">
+        <div class="action-icon team">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+          </svg>
+        </div>
+        <span>团队成员</span>
       </div>
     </div>
 
     <!-- 指派给我的任务 -->
     <div class="tasks-section">
       <div class="section-header">
-        <span class="section-title">📋 指派给我的任务</span>
-        <span class="see-all" @click="$router.push('/tasks?type=assigned')">全部 ▶</span>
+        <h2 class="section-title">待办任务</h2>
+        <button class="see-all-btn" @click="$router.push('/tasks?type=assigned')">
+          查看全部
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </button>
       </div>
+
       <div class="task-list" v-if="assignedTasks.length">
         <div
           v-for="task in assignedTasks"
@@ -51,65 +111,46 @@
           class="task-card"
           @click="$router.push(`/tasks/${task.id}`)"
         >
-          <div class="task-header">
-            <span class="priority-tag" :class="`priority-${task.priority}`">
-              {{ getPriorityText(task.priority) }}
-            </span>
-            <span class="task-title">{{ task.title }}</span>
+          <div class="task-priority-bar" :class="`priority-${task.priority}`"></div>
+          <div class="task-content">
+            <div class="task-header">
+              <span class="task-title">{{ task.title }}</span>
+              <span class="priority-tag" :class="`priority-${task.priority}`">
+                {{ getPriorityText(task.priority) }}
+              </span>
+            </div>
+            <div class="task-meta">
+              <div class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15"/>
+                </svg>
+                <span>{{ task.requirement_name }}</span>
+              </div>
+              <div class="meta-item deadline" :class="{ overdue: isOverdue(task.due_date) }" v-if="task.due_date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 6v6l4 2"/>
+                </svg>
+                <span>{{ task.due_date }}</span>
+              </div>
+            </div>
           </div>
-          <div class="task-info">
-            <span>{{ task.requirement_name }}</span>
-            <span v-if="task.due_date">截止: {{ task.due_date }}</span>
+          <div class="task-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
           </div>
         </div>
       </div>
-      <div class="empty-state" v-else>
-        <span>暂无指派任务</span>
-      </div>
-    </div>
 
-    <!-- 本周概览 -->
-    <div class="overview-section">
-      <div class="section-title">📈 本周工作概览</div>
-      <div class="overview-list">
-        <div class="overview-item">
-          <span class="overview-label">已完成任务</span>
-          <span class="overview-value completed">{{ taskStats.completed }}</span>
-        </div>
-        <div class="overview-item">
-          <span class="overview-label">超时任务</span>
-          <span class="overview-value overdue">2</span>
-        </div>
-        <div class="overview-item">
-          <span class="overview-label">新增任务</span>
-          <span class="overview-value">8</span>
-        </div>
+      <div class="empty-state" v-else>
+        <div class="empty-icon">✓</div>
+        <p>暂无待办任务</p>
       </div>
     </div>
 
     <!-- 底部导航 -->
-    <div class="tabbar">
-      <div class="tab-item active">
-        <span class="tab-icon">🏠</span>
-        <span class="tab-label">首页</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/projects')">
-        <span class="tab-icon">📁</span>
-        <span class="tab-label">项目</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/tasks')">
-        <span class="tab-icon">✓</span>
-        <span class="tab-label">任务</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/employees')">
-        <span class="tab-icon">👥</span>
-        <span class="tab-label">员工</span>
-      </div>
-      <div class="tab-item" @click="$router.push('/profile')">
-        <span class="tab-icon">👤</span>
-        <span class="tab-label">我的</span>
-      </div>
-    </div>
+    <TabBar />
   </div>
 </template>
 
@@ -117,30 +158,69 @@
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { useTaskStore } from '@/stores/task'
+import { useNotificationStore } from '@/stores/notification'
+import TabBar from '@/components/TabBar.vue'
 
 const userStore = useUserStore()
 const taskStore = useTaskStore()
-
-const currentDate = ref('')
+const notificationStore = useNotificationStore()
 
 const taskStats = computed(() => taskStore.taskStats)
+const unreadCount = computed(() => notificationStore.unreadCount)
+
+const currentDay = ref('')
+const currentWeek = ref('')
+const currentYear = ref('')
 
 const assignedTasks = computed(() => {
   const tasks = taskStore.fetchTasks({ type: 'assigned' })
-  return tasks.slice(0, 5)
+  return tasks.slice(0, 4)
 })
+
+const taskStatsList = computed(() => [
+  {
+    value: taskStats.value.pending,
+    label: '待处理',
+    bgColor: 'rgba(251, 146, 60, 0.15)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#FB923C" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>'
+  },
+  {
+    value: taskStats.value.inProgress,
+    label: '进行中',
+    bgColor: 'rgba(96, 165, 250, 0.15)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="1.5"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>'
+  },
+  {
+    value: taskStats.value.completed,
+    label: '已完成',
+    bgColor: 'rgba(74, 222, 128, 0.15)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>'
+  },
+  {
+    value: taskStats.value.total,
+    label: '总任务',
+    bgColor: 'rgba(167, 139, 250, 0.15)',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="1.5"><path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5"/></svg>'
+  }
+])
 
 const getPriorityText = (priority) => {
   const map = { 1: '低', 2: '中', 3: '高', 4: '紧急' }
   return map[priority] || '中'
 }
 
+const isOverdue = (date) => {
+  if (!date) return false
+  return new Date(date) < new Date()
+}
+
 onMounted(() => {
   const now = new Date()
-  const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }
-  currentDate.value = now.toLocaleDateString('zh-CN', options)
+  currentDay.value = now.getDate()
+  const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  currentWeek.value = weekDays[now.getDay()]
+  currentYear.value = now.getFullYear() + '年' + (now.getMonth() + 1) + '月'
 
-  // 如果未登录，设置一个默认用户
   if (!userStore.isLoggedIn) {
     userStore.setUserInfo({
       id: 1,
@@ -148,127 +228,295 @@ onMounted(() => {
       phone: '13888888888'
     })
   }
+
+  notificationStore.fetchNotifications()
 })
 </script>
 
 <style scoped>
 .page-container {
   min-height: 100vh;
-  background: #f5f5f5;
-  padding-bottom: 70px;
+  background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+  padding-bottom: 80px;
+  color: #1E293B;
 }
 
 .navbar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 50px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: white;
+  padding: 56px 20px 20px;
 }
 
-.navbar-title {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.navbar-actions {
+.navbar-left {
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
 }
 
-.nav-icon {
-  font-size: 20px;
-}
-
-.welcome-section {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px 16px 30px;
+.user-avatar-mini {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 16px;
   color: white;
-  margin-top: -20px;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
-.welcome-text {
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 8px;
+.greeting {
+  display: flex;
+  flex-direction: column;
 }
 
-.welcome-date {
-  font-size: 14px;
-  opacity: 0.9;
+.greeting-text {
+  font-size: 13px;
+  color: #64748B;
 }
 
-.stats-section {
+.user-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.navbar-right {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   background: white;
-  margin: -20px 16px 12px;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
 }
 
-.section-title {
+.nav-icon-btn:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.nav-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.notification-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  background: #EF4444;
+  border-radius: 50%;
+}
+
+.date-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  margin-bottom: 20px;
+}
+
+.date-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.date-day {
+  font-size: 44px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #1E293B, #64748B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.date-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.date-week {
   font-size: 15px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 12px;
+  color: #64748B;
+}
+
+.date-year {
+  font-size: 13px;
+  color: #94A3B8;
+}
+
+.stats-card {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 0 20px 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.stats-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.stats-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stats-period {
+  font-size: 13px;
+  color: #94A3B8;
 }
 
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 
-.stat-card {
+.stat-item {
+  background: #F8FAFC;
+  border-radius: 14px;
+  padding: 14px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 12px 8px;
-  background: #f5f5f5;
-  border-radius: 8px;
+  gap: 8px;
 }
 
-.stat-num {
-  font-size: 24px;
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon :deep(svg) {
+  width: 18px;
+  height: 18px;
+}
+
+.stat-value {
+  font-size: 22px;
   font-weight: 700;
-  color: #faad14;
-}
-
-.stat-num.in-progress {
-  color: #1890ff;
-}
-
-.stat-num.completed {
-  color: #52c41a;
-}
-
-.stat-num.closed {
-  color: #8c8c8c;
 }
 
 .stat-label {
-  font-size: 12px;
-  color: #666;
-  margin-top: 4px;
+  font-size: 11px;
+  color: #64748B;
 }
 
-.tasks-section, .overview-section {
+.quick-actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 20px;
+  margin-bottom: 20px;
+}
+
+.action-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 6px;
   background: white;
-  margin: 0 16px 12px;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.action-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.action-icon {
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.action-icon.add {
+  background: rgba(102, 126, 234, 0.15);
+  color: #667EEA;
+}
+
+.action-icon.batch {
+  background: rgba(167, 139, 250, 0.15);
+  color: #A78BFA;
+}
+
+.action-icon.project {
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ADE80;
+}
+
+.action-icon.team {
+  background: rgba(251, 146, 60, 0.15);
+  color: #FB923C;
+}
+
+.action-item span {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.tasks-section {
+  padding: 0 20px;
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-.see-all {
+.section-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.see-all-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 13px;
-  color: #1890ff;
+  color: #94A3B8;
+  background: none;
+}
+
+.see-all-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .task-list {
@@ -278,133 +526,117 @@ onMounted(() => {
 }
 
 .task-card {
-  padding: 12px;
-  background: #f9f9f9;
-  border-radius: 8px;
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: all 0.3s;
   cursor: pointer;
+}
+
+.task-card:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.task-priority-bar {
+  width: 4px;
+  height: 48px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.task-priority-bar.priority-1 { background: #94A3B8; }
+.task-priority-bar.priority-2 { background: #60A5FA; }
+.task-priority-bar.priority-3 { background: #FB923C; }
+.task-priority-bar.priority-4 { background: #EF4444; }
+
+.task-content {
+  flex: 1;
+  min-width: 0;
 }
 
 .task-header {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
+  align-items: flex-start;
   gap: 8px;
   margin-bottom: 8px;
 }
 
-.priority-tag {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #f0f0f0;
-}
-
-.priority-1 {
-  background: #f0f0f0;
-  color: #8c8c8c;
-}
-
-.priority-2 {
-  background: #e6f7ff;
-  color: #1890ff;
-}
-
-.priority-3 {
-  background: #fffbe6;
-  color: #faad14;
-}
-
-.priority-4 {
-  background: #fff1f0;
-  color: #f5222d;
-}
-
 .task-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #333;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.task-info {
+.priority-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.priority-tag.priority-1 { background: #F1F5F9; color: #64748B; }
+.priority-tag.priority-2 { background: #EFF6FF; color: #3B82F6; }
+.priority-tag.priority-3 { background: #FFFBEB; color: #F59E0B; }
+.priority-tag.priority-4 { background: #FEF2F2; color: #EF4444; }
+
+.task-meta {
   display: flex;
-  justify-content: space-between;
+  gap: 16px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
-  color: #999;
+  color: #94A3B8;
+}
+
+.meta-item svg {
+  width: 14px;
+  height: 14px;
+}
+
+.meta-item.deadline.overdue {
+  color: #EF4444;
+}
+
+.task-arrow {
+  color: #CBD5E1;
+}
+
+.task-arrow svg {
+  width: 18px;
+  height: 18px;
 }
 
 .empty-state {
   text-align: center;
-  padding: 20px;
-  color: #999;
-  font-size: 14px;
+  padding: 40px 20px;
 }
 
-.overview-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.overview-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.overview-item:last-child {
-  border-bottom: none;
-}
-
-.overview-label {
-  color: #666;
-}
-
-.overview-value {
-  font-weight: 600;
-  color: #333;
-}
-
-.overview-value.completed {
-  color: #52c41a;
-}
-
-.overview-value.overdue {
-  color: #f5222d;
-}
-
-.tabbar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+.empty-icon {
+  width: 60px;
   height: 60px;
-  background: white;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ADE80;
   display: flex;
-  border-top: 1px solid #eee;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
-  z-index: 100;
-}
-
-.tab-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-  transition: color 0.2s;
+  font-size: 24px;
 }
 
-.tab-item.active {
-  color: #1890ff;
-}
-
-.tab-icon {
-  font-size: 20px;
-}
-
-.tab-label {
-  font-size: 12px;
+.empty-state p {
+  color: #94A3B8;
+  font-size: 14px;
 }
 </style>

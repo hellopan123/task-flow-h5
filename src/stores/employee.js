@@ -1,117 +1,125 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { memberApi } from '@/api'
 
 export const useEmployeeStore = defineStore('employee', () => {
   const employees = ref([])
   const currentEmployee = ref(null)
+  const loading = ref(false)
+  const total = ref(0)
 
-  const mockEmployees = [
-    {
-      id: 1,
-      nickname: '张三',
-      phone: '13888888888',
-      email: 'zhangsan@example.com',
-      position: '产品经理',
-      dept_id: 1,
-      gender: 1,
-      status: 1,
-      create_time: '2024-01-01 10:00:00',
-      task_stats: { pending: 5, in_progress: 3, completed: 12, closed: 2 }
-    },
-    {
-      id: 2,
-      nickname: '李四',
-      phone: '13999999999',
-      email: 'lisi@example.com',
-      position: '开发工程师',
-      dept_id: 2,
-      gender: 1,
-      status: 1,
-      create_time: '2024-01-05 10:00:00',
-      task_stats: { pending: 3, in_progress: 5, completed: 20, closed: 3 }
-    },
-    {
-      id: 3,
-      nickname: '王五',
-      phone: '13777777777',
-      email: 'wangwu@example.com',
-      position: '开发工程师',
-      dept_id: 2,
-      gender: 1,
-      status: 1,
-      create_time: '2024-01-10 10:00:00',
-      task_stats: { pending: 4, in_progress: 2, completed: 15, closed: 1 }
-    },
-    {
-      id: 4,
-      nickname: '赵六',
-      phone: '13666666666',
-      email: 'zhaoliu@example.com',
-      position: 'UI设计师',
-      dept_id: 3,
-      gender: 2,
-      status: 1,
-      create_time: '2024-01-15 10:00:00',
-      task_stats: { pending: 2, in_progress: 1, completed: 8, closed: 1 }
-    },
-    {
-      id: 5,
-      nickname: '钱七',
-      phone: '13555555555',
-      email: 'qianqi@example.com',
-      position: '测试工程师',
-      dept_id: 2,
-      gender: 1,
-      status: 2,
-      create_time: '2024-01-20 10:00:00',
-      task_stats: { pending: 0, in_progress: 0, completed: 5, closed: 0 }
+  // 获取员工列表
+  async function fetchEmployees(params = {}) {
+    loading.value = true
+    try {
+      const result = await memberApi.getList(params)
+      employees.value = result.list || []
+      total.value = result.count || 0
+      return employees.value
+    } catch (error) {
+      console.error('获取员工列表失败:', error)
+      employees.value = []
+      return []
+    } finally {
+      loading.value = false
     }
-  ]
-
-  function fetchEmployees(search = '') {
-    if (search) {
-      employees.value = mockEmployees.filter(e =>
-        e.nickname.includes(search) ||
-        e.phone.includes(search) ||
-        e.email.includes(search)
-      )
-    } else {
-      employees.value = mockEmployees
-    }
-    return employees.value
   }
 
-  function getEmployeeById(id) {
-    currentEmployee.value = mockEmployees.find(e => e.id === Number(id))
-    return currentEmployee.value
+  // 搜索员工
+  async function searchEmployees(keyword) {
+    loading.value = true
+    try {
+      const result = await memberApi.search(keyword)
+      employees.value = result || []
+      return employees.value
+    } catch (error) {
+      console.error('搜索员工失败:', error)
+      return []
+    } finally {
+      loading.value = false
+    }
   }
 
-  function createEmployee(employeeData) {
-    const newEmployee = {
-      id: Date.now(),
-      ...employeeData,
-      create_time: new Date().toISOString(),
-      task_stats: { pending: 0, in_progress: 0, completed: 0, closed: 0 }
+  // 获取员工详情
+  async function getEmployeeById(id) {
+    try {
+      return await memberApi.getInfo(id)
+    } catch (error) {
+      console.error('获取用户信息失败:', error)
+      return []
     }
-    mockEmployees.push(newEmployee)
-    return newEmployee
+    // currentEmployee.value = employees.value.find(e => e.id === Number(id))
+    // return currentEmployee.value
   }
 
-  function updateEmployee(id, employeeData) {
-    const index = mockEmployees.findIndex(e => e.id === id)
-    if (index !== -1) {
-      Object.assign(mockEmployees[index], employeeData)
-      return mockEmployees[index]
+  // 添加员工
+  async function createEmployee(employeeData) {
+    loading.value = true
+    try {
+      const result = await memberApi.add(employeeData)
+      employees.value.unshift(result)
+      return result
+    } catch (error) {
+      console.error('添加员工失败:', error)
+      throw error
+    } finally {
+      loading.value = false
     }
-    return null
+  }
+
+  // 搜索用户（用于添加员工）
+  async function searchUsers(keyword) {
+    try {
+      return await memberApi.searchUser(keyword)
+    } catch (error) {
+      console.error('搜索用户失败:', error)
+      return []
+    }
+  }
+
+  // 移除员工
+  async function removeEmployee(userId) {
+    loading.value = true
+    try {
+      await memberApi.remove(userId)
+      employees.value = employees.value.filter(e => e.id !== userId)
+    } catch (error) {
+      console.error('移除员工失败:', error)
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // 更新员工信息
+  async function updateEmployee(id, employeeData) {
+    loading.value = true
+    try {
+      const result = await memberApi.update({ id, ...employeeData })
+      const index = employees.value.findIndex(e => e.id === id)
+      if (index !== -1) {
+        employees.value[index] = result
+      }
+      return result
+    } catch (error) {
+      console.error('更新员工失败:', error)
+      throw error
+    } finally {
+      loading.value = false
+    }
   }
 
   return {
     employees,
     currentEmployee,
+    loading,
+    total,
     fetchEmployees,
+    searchEmployees,
     getEmployeeById,
     createEmployee,
+    searchUsers,
+    removeEmployee,
     updateEmployee
   }
 })

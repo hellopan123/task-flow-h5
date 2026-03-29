@@ -1,5 +1,5 @@
 <template>
-  <div id="app">
+  <div class="app-container">
     <router-view />
   </div>
 </template>
@@ -14,7 +14,7 @@
   box-sizing: border-box;
 }
 
-html, body, #app {
+html, body, .app-container {
   height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background-color: #f5f5f5;

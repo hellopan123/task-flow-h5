@@ -1,47 +1,115 @@
 <template>
   <div class="page-container">
+    <!-- 背景装饰 -->
+    <div class="bg-decoration">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+    </div>
+
     <div class="navbar">
-      <button class="back-btn" @click="$router.back()">←</button>
-      <span class="navbar-title">{{ requirement?.name || '需求详情' }}</span>
-      <span class="more-btn">⋮</span>
+      <button class="back-btn" @click="$router.back()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <span class="navbar-title">需求详情</span>
+      <button class="more-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="1"/>
+          <circle cx="19" cy="12" r="1"/>
+          <circle cx="5" cy="12" r="1"/>
+        </svg>
+      </button>
     </div>
 
     <div class="detail-content" v-if="requirement">
-      <div class="info-card">
-        <div class="info-row">
-          <span class="label">需求编码</span>
-          <span>{{ requirement.code }}</span>
-        </div>
-        <div class="info-row">
-          <span class="label">优先级</span>
-          <span class="priority-tag" :class="`priority-${requirement.priority}`">
+      <!-- 需求头部卡片 -->
+      <div class="req-header-card">
+        <div class="req-badges">
+          <div class="req-priority" :class="`priority-${requirement.priority}`">
+            <span class="priority-dot"></span>
             {{ getPriorityText(requirement.priority) }}
-          </span>
-        </div>
-        <div class="info-row">
-          <span class="label">状态</span>
-          <span class="status-tag" :class="`status-${requirement.status}`">
+          </div>
+          <div class="req-status" :class="`status-${requirement.status}`">
             {{ getStatusText(requirement.status) }}
-          </span>
+          </div>
         </div>
-        <div class="info-row">
-          <span class="label">负责人</span>
-          <span>张三</span>
-        </div>
-        <div class="info-row">
-          <span class="label">周期</span>
-          <span>2024-01-01 ~ 2024-03-01</span>
-        </div>
-        <div class="info-row">
-          <span class="label">描述</span>
-          <span>需求描述内容...</span>
+        <h2 class="req-name">{{ requirement.name }}</h2>
+        <div class="req-code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+          </svg>
+          {{ requirement.code }}
         </div>
       </div>
 
+      <!-- 需求信息 -->
+      <div class="info-card">
+        <div class="card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>基本信息</span>
+        </div>
+        <div class="info-list">
+          <div class="info-row">
+            <span class="label">负责人</span>
+            <div class="value with-avatar">
+              <div class="avatar">张</div>
+              张三
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="label">需求周期</span>
+            <span class="value">2024-01-01 ~ 2024-03-01</span>
+          </div>
+          <div class="info-row">
+            <span class="label">创建时间</span>
+            <span class="value">2024-01-01</span>
+          </div>
+          <div class="info-row">
+            <span class="label">任务总数</span>
+            <span class="value highlight">{{ tasks.length }} 个</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 需求描述 -->
+      <div class="desc-card">
+        <div class="card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14,2 14,8 20,8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>需求描述</span>
+        </div>
+        <p class="description">{{ requirement.description }}</p>
+      </div>
+
+      <!-- 关联任务 -->
       <div class="task-section">
         <div class="section-header">
-          <span class="section-title">📝 关联任务 ({{ tasks.length }})</span>
-          <span class="export-btn" @click="handleExport">📥 导出</span>
+          <div class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+            关联任务
+            <span class="task-count">{{ tasks.length }}</span>
+          </div>
+          <button class="export-btn" @click="handleExport">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="7,10 12,15 17,10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            导出
+          </button>
         </div>
 
         <div class="task-list">
@@ -51,18 +119,26 @@
             class="task-item"
             @click="$router.push(`/tasks/${task.id}`)"
           >
-            <div class="task-info">
-              <span class="task-status" :class="`status-${task.status}`">
-                {{ task.owner_name ? '已指派' : '未指派' }}
-              </span>
+            <div class="task-checkbox" :class="{ done: task.status === 3 }">
+              <svg v-if="task.status === 3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20,6 9,17 4,12"/>
+              </svg>
+            </div>
+            <div class="task-content">
               <span class="task-title">{{ task.title }}</span>
+              <div class="task-meta">
+                <div class="task-owner" v-if="task.owner_name">
+                  <div class="owner-avatar">{{ task.owner_name.charAt(0) }}</div>
+                  {{ task.owner_name }}
+                </div>
+                <span class="task-status" :class="`status-${task.status}`">
+                  {{ getTaskStatusText(task.status) }}
+                </span>
+              </div>
             </div>
-            <div class="task-meta">
-              <span>负责人: {{ task.owner_name || '-' }}</span>
-              <span class="status-tag" :class="`status-${task.status}`">
-                {{ getTaskStatusText(task.status) }}
-              </span>
-            </div>
+            <svg class="task-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
           </div>
         </div>
       </div>
@@ -78,17 +154,18 @@ const route = useRoute()
 
 const requirement = ref({
   id: 1,
-  name: '用户模块',
+  name: '用户模块 - 登录注册功能',
   code: 'REQ001',
   priority: 3,
   status: 2,
-  description: '实现用户注册、登录、个人资料等功能'
+  description: '实现用户注册、登录、个人资料等功能。包括手机号验证码登录、密码登录、第三方登录（微信、QQ）、用户个人资料查看与编辑、头像上传等功能。'
 })
 
 const tasks = ref([
   { id: 1, title: '完成用户登录功能', owner_name: '李四', status: 2 },
   { id: 2, title: '实现用户注册功能', owner_name: '李四', status: 1 },
-  { id: 3, title: '个人资料编辑功能', owner_name: '王五', status: 1 }
+  { id: 3, title: '个人资料编辑功能', owner_name: '王五', status: 1 },
+  { id: 4, title: '头像上传功能', owner_name: null, status: 0 }
 ])
 
 const getPriorityText = (p) => ({ 1: '低', 2: '中', 3: '高', 4: '紧急' }[p] || '中')
@@ -101,102 +178,384 @@ const handleExport = () => {
 </script>
 
 <style scoped>
-.page-container { min-height: 100vh; background: #f5f5f5; }
+.page-container {
+  min-height: 100vh;
+  background: #f8fafc;
+  position: relative;
+}
+
+.bg-decoration {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 280px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+}
+
+.blob-1 {
+  width: 180px;
+  height: 180px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  top: -30px;
+  right: -30px;
+}
+
+.blob-2 {
+  width: 140px;
+  height: 140px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  top: 100px;
+  left: -30px;
+}
 
 .navbar {
-  background: white;
-  padding: 50px 16px 16px;
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 50px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-.back-btn, .more-btn { font-size: 20px; }
-.navbar-title { font-size: 18px; font-weight: 600; }
+.back-btn, .more-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: white;
+}
 
-.detail-content { padding: 16px; }
+.back-btn svg, .more-btn svg {
+  width: 20px;
+  height: 20px;
+}
 
-.info-card {
-  background: white;
-  border-radius: 12px;
+.navbar-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: white;
+}
+
+.detail-content {
+  position: relative;
+  z-index: 10;
   padding: 16px;
+}
+
+.req-header-card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.req-badges {
+  display: flex;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
-.info-row {
+.req-priority {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.info-row:last-child { border: none; flex-direction: column; align-items: flex-start; gap: 8px; }
-
-.label { color: #999; }
-
-.priority-tag, .status-tag {
+  gap: 6px;
   font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 4px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 20px;
 }
 
-.priority-1 { background: #f0f0f0; color: #8c8c8c; }
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.priority-1 { background: #f5f5f5; color: #8c8c8c; }
+.priority-1 .priority-dot { background: #8c8c8c; }
 .priority-2 { background: #e6f7ff; color: #1890ff; }
+.priority-2 .priority-dot { background: #1890ff; }
 .priority-3 { background: #fffbe6; color: #faad14; }
+.priority-3 .priority-dot { background: #faad14; }
 .priority-4 { background: #fff1f0; color: #f5222d; }
+.priority-4 .priority-dot { background: #f5222d; }
+
+.req-status {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 500;
+}
 
 .status-1 { background: #fffbe6; color: #faad14; }
 .status-2 { background: #e6f7ff; color: #1890ff; }
 .status-3 { background: #f6ffed; color: #52c41a; }
 .status-4 { background: #f5f5f5; color: #999; }
 
+.req-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+  margin: 0 0 10px;
+}
+
+.req-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #999;
+}
+
+.req-code svg {
+  width: 16px;
+  height: 16px;
+}
+
+.info-card, .desc-card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.card-header svg {
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+}
+
+.info-row:not(:last-child) {
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.label {
+  font-size: 14px;
+  color: #999;
+}
+
+.value {
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
+
+.value.highlight {
+  color: #667eea;
+}
+
+.value.with-avatar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.description {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.7;
+  margin: 0;
+}
+
 .task-section {
   background: white;
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
-.section-title { font-size: 15px; font-weight: 600; }
-.export-btn { color: #1890ff; font-size: 14px; }
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
 
-.task-list { display: flex; flex-direction: column; gap: 10px; }
+.section-title svg {
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
 
-.task-item {
-  padding: 12px;
-  background: #f9f9f9;
-  border-radius: 8px;
+.task-count {
+  font-size: 12px;
+  background: #667eea;
+  color: white;
+  padding: 2px 10px;
+  border-radius: 20px;
+}
+
+.export-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #667eea;
+  font-size: 14px;
+  font-weight: 500;
+  background: none;
+  border: none;
   cursor: pointer;
 }
 
-.task-info {
+.export-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.task-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 14px;
+  padding: 14px;
+  background: #fafafa;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
 }
 
-.task-status {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #fffbe6;
-  color: #faad14;
+.task-item:active {
+  background: #f0f0f0;
 }
 
-.task-title { font-size: 14px; font-weight: 500; }
+.task-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.task-checkbox.done {
+  background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
+  border-color: #52c41a;
+}
+
+.task-checkbox.done svg {
+  width: 14px;
+  height: 14px;
+  color: white;
+}
+
+.task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 6px;
+}
 
 .task-meta {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+}
+
+.task-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   color: #999;
+}
+
+.owner-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.task-status {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.task-arrow {
+  width: 18px;
+  height: 18px;
+  color: #ccc;
 }
 </style>
