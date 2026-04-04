@@ -13,7 +13,7 @@
         </svg>
       </button>
       <span class="navbar-title">需求列表</span>
-      <button class="add-btn">
+      <button class="add-btn" @click="showCreateDialog = true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 5v14M5 12h14"/>
         </svg>
@@ -33,21 +33,27 @@
           placeholder="搜索需求..."
           @focus="searchFocus = true"
           @blur="searchFocus = false"
+          @input="handleSearch"
         />
       </div>
-      <div class="filter-select-wrapper">
-        <select v-model="filterStatus" class="filter-select">
-          <option value="">全部状态</option>
-          <option value="1">待处理</option>
-          <option value="2">进行中</option>
-          <option value="3">已完成</option>
-          <option value="4">已关闭</option>
-        </select>
+      <div class="filter-select-wrapper" @click="showStatusPicker = true">
+        <div class="filter-select">
+          {{ statusOptions.find(s => s.value === filterStatus)?.label || '全部状态' }}
+        </div>
         <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M6 9l6 6 6-6"/>
         </svg>
       </div>
     </div>
+
+    <!-- 状态选择器 -->
+    <van-popup v-model:show="showStatusPicker" position="bottom" round>
+      <van-picker
+        :columns="statusColumns"
+        @confirm="onStatusConfirm"
+        @cancel="showStatusPicker = false"
+      />
+    </van-popup>
 
     <!-- 统计卡片 -->
     <div class="stats-row">
@@ -81,18 +87,29 @@
             {{ getStatusText(req.status) }}
           </div>
         </div>
-        <h3 class="req-name">{{ req.name }}</h3>
-        <div class="req-code">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
-            <polyline points="14,2 14,8 20,8"/>
-          </svg>
-          {{ req.code }}
+        <h3 class="req-name">{{ req.requirement_name }}</h3>
+        <div class="req-info-row">
+          <div class="req-code">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14,2 14,8 20,8"/>
+            </svg>
+            {{ req.requirement_code || '暂无编码' }}
+          </div>
+          <div class="req-dates" v-if="req.start_date || req.end_date">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            {{ req.start_date || '?' }} ~ {{ req.end_date || '?' }}
+          </div>
         </div>
         <div class="req-progress">
           <div class="progress-info">
             <span>任务进度</span>
-            <span class="progress-text">{{ req.task_count }}/{{ req.total }}</span>
+            <span class="progress-text">{{ req.task_count }}/{{ req.task_count }}</span>
           </div>
           <div class="progress-bar">
             <div class="progress-fill" :style="{ width: req.progress + '%' }"></div>
@@ -100,33 +117,203 @@
         </div>
       </div>
     </div>
+    <!-- 新建需求弹窗 -->
+    <div class="dialog-overlay" v-if="showCreateDialog" @click="showCreateDialog = false">
+      <div class="dialog-content" @click.stop>
+        <div class="dialog-header">
+          <span>新建需求</span>
+          <button class="close-btn" @click="showCreateDialog = false">×</button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-item">
+            <label>需求名称 *</label>
+            <input v-model="newRequirement.name" type="text" placeholder="请输入需求名称" maxlength="200" />
+          </div>
+          <div class="form-item">
+            <label>优先级</label>
+            <div class="priority-select">
+              <div
+                v-for="item in priorityOptions"
+                :key="item.value"
+                class="priority-option"
+                :class="{ active: newRequirement.priority === item.value, [`priority-${item.value}`]: true }"
+                @click="newRequirement.priority = item.value"
+              >
+                {{ item.label }}
+              </div>
+            </div>
+          </div>
+          <div class="form-item">
+            <label>开始时间</label>
+            <div class="date-input" @click="openCalendar('start')">
+              {{ newRequirement.start_date || '请选择开始时间' }}
+            </div>
+          </div>
+          <div class="form-item">
+            <label>结束时间</label>
+            <div class="date-input" @click="openCalendar('end')">
+              {{ newRequirement.end_date || '请选择结束时间' }}
+            </div>
+          </div>
+          <div class="form-item">
+            <label>需求描述</label>
+            <textarea v-model="newRequirement.description" placeholder="请输入需求描述" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button class="btn-cancel" @click="showCreateDialog = false">取消</button>
+          <button class="btn-confirm" :disabled="submitting" @click="handleCreateRequirement">
+            {{ submitting ? '创建中...' : '创建' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 日历组件 -->
+    <van-calendar
+      v-model:show="showCalendar"
+      :min-date="minDate"
+      :show-confirm="false"
+      @confirm="onConfirmDate"
+    />
+
+    <!-- 底部导航 -->
+    <TabBar />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useRequirementStore } from '@/stores/requirement'
+import { showToast, showLoadingToast, showSuccessToast, showFailToast } from 'vant'
+import TabBar from '@/components/TabBar.vue'
 
 const route = useRoute()
+const requirementStore = useRequirementStore()
 const projectId = route.params.id
 
 const searchFocus = ref(false)
 const searchKeyword = ref('')
 const filterStatus = ref('')
+const showCreateDialog = ref(false)
+const submitting = ref(false)
 
-const requirements = ref([
-  { id: 1, name: '用户模块 - 登录注册功能', code: 'REQ001', priority: 3, status: 2, task_count: 5, total: 10, progress: 50 },
-  { id: 2, name: '商品模块 - 商品展示功能', code: 'REQ002', priority: 2, status: 3, task_count: 3, total: 3, progress: 100 },
-  { id: 3, name: '订单模块 - 订单处理功能', code: 'REQ003', priority: 3, status: 1, task_count: 2, total: 8, progress: 25 },
-  { id: 4, name: '支付模块 - 支付功能', code: 'REQ004', priority: 4, status: 1, task_count: 0, total: 5, progress: 0 },
-  { id: 5, name: '评论模块 - 用户评论功能', code: 'REQ005', priority: 1, status: 4, task_count: 4, total: 4, progress: 100 }
-])
+// 状态选择器
+const showStatusPicker = ref(false)
+const statusOptions = [
+  { value: '', label: '全部状态' },
+  { value: '1', label: '待处理' },
+  { value: '2', label: '进行中' },
+  { value: '3', label: '已完成' },
+  { value: '4', label: '已关闭' }
+]
+const statusColumns = statusOptions.map(s => ({ text: s.label, value: s.value }))
+
+const onStatusConfirm = ({ selectedOptions }) => {
+  filterStatus.value = selectedOptions[0].value
+  showStatusPicker.value = false
+  handleSearch()
+}
+
+// 防抖函数
+const debounce = (fn, delay = 300) => {
+  let timer = null
+  return (...args) => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), delay)
+  }
+}
+// 搜索
+const handleSearch = debounce(async () => {
+  requirements.value = await requirementStore.fetchRequirementsByProject(projectId, { requirement_name: searchKeyword.value, status: filterStatus.value })
+}, 500)
+
+
+// 日历相关状态
+const showCalendar = ref(false)
+const calendarType = ref('start')
+const minDate = new Date()
+
+const priorityOptions = [
+  { value: 1, label: '低' },
+  { value: 2, label: '中' },
+  { value: 3, label: '高' },
+  { value: 4, label: '紧急' }
+]
+
+const newRequirement = ref({
+  name: '',
+  priority: 2,
+  start_date: '',
+  end_date: '',
+  description: ''
+})
+
+// 打开日历
+const openCalendar = (type) => {
+  calendarType.value = type
+  showCalendar.value = true
+}
+
+// 确认选择日期
+const onConfirmDate = (date) => {
+  const formatDate = (d) => {
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  if (calendarType.value === 'start') {
+    newRequirement.value.start_date = formatDate(date)
+  } else {
+    newRequirement.value.end_date = formatDate(date)
+  }
+  showCalendar.value = false
+}
+
+const requirements = ref([])
 
 const inProgressCount = computed(() => requirements.value.filter(r => r.status === 2).length)
 const completedCount = computed(() => requirements.value.filter(r => r.status === 3).length)
 
 const getPriorityText = (p) => ({ 1: '低', 2: '中', 3: '高', 4: '紧急' }[p] || '中')
 const getStatusText = (s) => ({ 1: '待处理', 2: '进行中', 3: '已完成', 4: '已关闭' }[s] || '待处理')
+
+// 创建需求
+const handleCreateRequirement = async () => {
+  if (!newRequirement.value.name) {
+    showToast('请输入需求名称')
+    return
+  }
+
+  submitting.value = true
+  try {
+    showLoadingToast({ message: '创建中...', forbidClick: true })
+    await requirementStore.createRequirement({
+      project_id: projectId,
+      requirement_name: newRequirement.value.name,
+      priority: newRequirement.value.priority,
+      start_date: newRequirement.value.start_date,
+      end_date: newRequirement.value.end_date,
+      description: newRequirement.value.description
+    })
+    showSuccessToast('创建成功')
+    showCreateDialog.value = false
+    newRequirement.value = { name: '', priority: 2, start_date: '', end_date: '', description: '' }
+    // 刷新列表
+    requirements.value = await requirementStore.fetchRequirementsByProject(projectId,{})
+  } catch (err) {
+    showFailToast(err.message || '创建失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(async () => {
+  requirements.value = await requirementStore.fetchRequirementsByProject(projectId,{})
+})
 </script>
 
 <style scoped>
@@ -134,6 +321,7 @@ const getStatusText = (s) => ({ 1: '待处理', 2: '进行中', 3: '已完成', 
   min-height: 100vh;
   background: #f8fafc;
   position: relative;
+  padding-bottom: 80px;
 }
 
 .bg-decoration {
@@ -378,16 +566,37 @@ const getStatusText = (s) => ({ 1: '待处理', 2: '进行中', 3: '已完成', 
   margin: 0 0 8px;
 }
 
+.req-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 .req-code {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
   color: #999;
-  margin-bottom: 14px;
 }
 
 .req-code svg {
+  width: 14px;
+  height: 14px;
+}
+
+.req-dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #667eea;
+}
+
+.req-dates svg {
   width: 14px;
   height: 14px;
 }
@@ -422,5 +631,168 @@ const getStatusText = (s) => ({ 1: '待处理', 2: '进行中', 3: '已完成', 
   background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
   border-radius: 3px;
   transition: width 0.3s;
+}
+
+/* 新建需求弹窗样式 */
+.dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.dialog-content {
+  background: white;
+  width: 100%;
+  border-radius: 24px 24px 0 0;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.close-btn {
+  font-size: 24px;
+  color: #94a3b8;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.dialog-body {
+  padding: 20px;
+}
+
+.form-item {
+  margin-bottom: 18px;
+}
+
+.form-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.form-item input,
+.form-item textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #f1f5f9;
+  border-radius: 14px;
+  font-size: 14px;
+  background: #f8fafc;
+  color: #1e293b;
+  transition: all 0.3s;
+}
+
+.form-item input:focus,
+.form-item textarea:focus {
+  border-color: #667eea;
+  background: white;
+}
+
+.date-input {
+  padding: 14px 16px;
+  border: 2px solid #f1f5f9;
+  border-radius: 14px;
+  font-size: 14px;
+  background: #f8fafc;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.date-input:active {
+  border-color: #667eea;
+  background: white;
+}
+
+.priority-select {
+  display: flex;
+  gap: 10px;
+}
+
+.priority-option {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: 2px solid transparent;
+}
+
+.priority-option.priority-1 {
+  background: #f5f5f5;
+  color: #8c8c8c;
+}
+
+.priority-option.priority-2 {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.priority-option.priority-3 {
+  background: #fffbe6;
+  color: #faad14;
+}
+
+.priority-option.priority-4 {
+  background: #fff1f0;
+  color: #f5222d;
+}
+
+.priority-option.active {
+  border-color: currentColor;
+}
+
+.dialog-footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px 24px;
+}
+
+.btn-cancel, .btn-confirm {
+  flex: 1;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-cancel {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.btn-confirm {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+}
+
+.btn-confirm:disabled {
+  background: #c4c4c4;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 </style>

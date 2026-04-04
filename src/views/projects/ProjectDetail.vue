@@ -130,11 +130,11 @@
               {{ getReqStatus(req) }}
             </div>
           </div>
-          <h3 class="req-name">{{ req.name }}</h3>
+          <h3 class="req-name">{{ req.requirement_name }}</h3>
           <div class="req-progress">
             <div class="progress-info">
               <span>任务进度</span>
-              <span class="progress-text">{{ req.task_count }}/{{ req.total }}</span>
+              <span class="progress-text">{{ req.task_count }}/{{ req.task_count }}</span>
             </div>
             <div class="progress-bar">
               <div class="progress-fill" :style="{ width: req.progress + '%' }"></div>

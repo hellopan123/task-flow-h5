@@ -34,13 +34,13 @@
             {{ getStatusText(requirement.status) }}
           </div>
         </div>
-        <h2 class="req-name">{{ requirement.name }}</h2>
+        <h2 class="req-name">{{ requirement.requirement_name }}</h2>
         <div class="req-code">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
             <polyline points="14,2 14,8 20,8"/>
           </svg>
-          {{ requirement.code }}
+          {{ requirement.requirement_code }}
         </div>
       </div>
 
@@ -58,21 +58,21 @@
           <div class="info-row">
             <span class="label">负责人</span>
             <div class="value with-avatar">
-              <div class="avatar">张</div>
-              张三
+              <div class="avatar">{{  requirement.owner?.name?.charAt(0) || '?' }}</div>
+              {{ requirement.owner || '未分配' }}
             </div>
           </div>
           <div class="info-row">
             <span class="label">需求周期</span>
-            <span class="value">2024-01-01 ~ 2024-03-01</span>
+            <span class="value">{{ requirement.start_date }} ~ {{ requirement.end_date }}</span>
           </div>
           <div class="info-row">
             <span class="label">创建时间</span>
-            <span class="value">2024-01-01</span>
+            <span class="value">{{requirement.create_time}}</span>
           </div>
           <div class="info-row">
             <span class="label">任务总数</span>
-            <span class="value highlight">{{ tasks.length }} 个</span>
+            <span class="value highlight">{{ requirement.task_count }} 个</span>
           </div>
         </div>
       </div>
@@ -149,8 +149,13 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useRequirementStore } from '@/stores/requirement'
 
 const route = useRoute()
+const requirementStore = useRequirementStore()
+const projectId = route.params.id
+const requirementId = route.params.reqId
+
 
 const requirement = ref({
   id: 1,
@@ -175,6 +180,10 @@ const getTaskStatusText = (s) => ({ 0: '未指派', 1: '待处理', 2: '进行�
 const handleExport = () => {
   alert('导出任务列表为Excel文件')
 }
+// 获取详情信息
+onMounted(async () => {
+  requirement.value = await requirementStore.getRequirementById(requirementId)
+})
 </script>
 
 <style scoped>

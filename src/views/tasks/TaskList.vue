@@ -28,7 +28,7 @@
         :key="tab.value"
         class="tab-item"
         :class="{ active: currentTab === tab.value }"
-        @click="currentTab = tab.value"
+        @click="changeTab(tab.value)"
       >
         <span class="tab-text">{{ tab.label }}</span>
         <div class="tab-indicator" v-if="currentTab === tab.value"></div>
@@ -46,11 +46,10 @@
           </svg>
         </div>
         <div class="dropdown-panel" v-if="statusDropdownOpen">
-          <div class="dropdown-item" :class="{ selected: filterStatus === '' }" @click="filterStatus = ''; statusDropdownOpen = false">全部状态</div>
-          <div class="dropdown-item" :class="{ selected: filterStatus === '1' }" @click="filterStatus = '1'; statusDropdownOpen = false">待处理</div>
-          <div class="dropdown-item" :class="{ selected: filterStatus === '2' }" @click="filterStatus = '2'; statusDropdownOpen = false">进行中</div>
-          <div class="dropdown-item" :class="{ selected: filterStatus === '3' }" @click="filterStatus = '3'; statusDropdownOpen = false">已完成</div>
-          <div class="dropdown-item" :class="{ selected: filterStatus === '4' }" @click="filterStatus = '4'; statusDropdownOpen = false">已关闭</div>
+          <div class="dropdown-item" 
+          v-for="stats in statusList"
+          :key="stats.value"
+          :class="{ selected: filterStatus === stats.value }" @click="changeStatus(stats.value)">{{ stats.label }}</div>
         </div>
       </div>
 
@@ -63,11 +62,10 @@
           </svg>
         </div>
         <div class="dropdown-panel" v-if="priorityDropdownOpen">
-          <div class="dropdown-item" :class="{ selected: filterPriority === '' }" @click="filterPriority = ''; priorityDropdownOpen = false">全部优先级</div>
-          <div class="dropdown-item" :class="{ selected: filterPriority === '1' }" @click="filterPriority = '1'; priorityDropdownOpen = false">低</div>
-          <div class="dropdown-item" :class="{ selected: filterPriority === '2' }" @click="filterPriority = '2'; priorityDropdownOpen = false">中</div>
-          <div class="dropdown-item" :class="{ selected: filterPriority === '3' }" @click="filterPriority = '3'; priorityDropdownOpen = false">高</div>
-          <div class="dropdown-item" :class="{ selected: filterPriority === '4' }" @click="filterPriority = '4'; priorityDropdownOpen = false">紧急</div>
+          <div class="dropdown-item" 
+          v-for="priority in priorityList"
+          :key="priority.value"
+          :class="{ selected: priority.value === filterPriority }" @click="changePriority(priority.value)">{{ priority.label }}</div>
         </div>
       </div>
 
@@ -83,6 +81,7 @@
           class="search-input"
           @focus="searchFocus = true; closeDropdowns()"
           @blur="searchFocus = false"
+          @input="searchHandle()"
         />
       </div>
     </div>
@@ -98,7 +97,7 @@
     <!-- 任务列表 -->
     <div class="task-list">
       <div
-        v-for="task in filteredTasks"
+        v-for="task in tasks"
         :key="task.id"
         class="task-card"
         @click="$router.push(`/tasks/${task.id}`)"
@@ -117,14 +116,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5"/>
           </svg>
-          <span>{{ task.requirement_name }}</span>
+          <span>{{ task.requirement_info.requirement_name }}</span>
         </div>
         <div class="task-card-footer">
-          <div class="task-owner" :class="{ unassigned: !task.owner_name }">
+          <div class="task-owner" :class="{ unassigned: !task.owner_info.nickname }">
             <div class="owner-avatar">
-              {{ task.owner_name ? task.owner_name.charAt(0) : '?' }}
+              {{ task.owner_info.nickname ? task.owner_info.nickname.charAt(0) : '?' }}
             </div>
-            <span>{{ task.owner_name || '待指派' }}</span>
+            <span>{{ task.owner_info.nickname || '待指派' }}</span>
           </div>
           <div class="task-due" v-if="task.due_date">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -139,7 +138,7 @@
       </div>
 
       <!-- 空状态 -->
-      <div class="empty-state" v-if="filteredTasks.length === 0">
+      <div class="empty-state" v-if="tasks.length === 0">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
           <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5"/>
         </svg>
@@ -147,7 +146,7 @@
       </div>
     </div>
 
-    <!-- 创建菜单 -->
+    <!-- 创建任务 -->
     <div class="action-sheet" v-if="showCreateMenu" @click="showCreateMenu = false">
       <div class="action-content" @click.stop>
         <div class="action-header">创建任务</div>
@@ -193,24 +192,52 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import TabBar from '@/components/TabBar.vue'
+import {showLoadingToast,closeToast} from 'vant'
 
 const route = useRoute()
 const taskStore = useTaskStore()
 
 const tabs = [
   { label: '全部', value: 'all' },
-  { label: '我发布的', value: 'published' },
-  { label: '指派给我', value: 'assigned' }
+  { label: '我发布的', value: '1' },
+  { label: '指派给我', value: '2' }
 ]
+
+//
+const statusList = [
+  {label: '全部', value: ''},
+  {label: '待处理', value: '1'},
+  {label: '进行中', value: '2'},
+  {label: '已完成', value: '3'},
+  {label: '已关闭', value: '4'},
+];
+
+//1-低 2-中 3-高 4-紧急
+const priorityList = [
+  {label: '全部', value: ''},
+  {label: '紧急', value: '4'},
+  {label: '高', value: '3'},
+  {label: '中', value: '2'},
+  {label: '低', value: '1'},
+];
+
+// 统计数据
+const stats = computed(() => [
+  { status: 1, label: '待处理', count: 0, color: '#faad14' },
+  { status: 2, label: '进行中', count: 0, color: '#1890ff' },
+  { status: 3, label: '已完成', count: 0, color: '#52c41a' },
+  { status: 4, label: '已关闭', count: 0, color: '#999' }
+])
 
 const currentTab = ref(route.query.type || 'all')
 const filterStatus = ref('')
 const filterPriority = ref('')
 const searchKeyword = ref('')
+const tasks = ref([])
 const searchFocus = ref(false)
 const showCreateMenu = ref(false)
 const statusDropdownOpen = ref(false)
@@ -226,35 +253,6 @@ const priorityText = computed(() => {
   return map[filterPriority.value] || '全部优先级'
 })
 
-const closeDropdowns = () => {
-  statusDropdownOpen.value = false
-  priorityDropdownOpen.value = false
-}
-
-const allTasks = computed(() => taskStore.fetchTasks({ type: 'all' }))
-
-const stats = computed(() => [
-  { status: 1, label: '待处理', count: allTasks.value.filter(t => t.status === 1).length, color: '#faad14' },
-  { status: 2, label: '进行中', count: allTasks.value.filter(t => t.status === 2).length, color: '#1890ff' },
-  { status: 3, label: '已完成', count: allTasks.value.filter(t => t.status === 3).length, color: '#52c41a' },
-  { status: 4, label: '已关闭', count: allTasks.value.filter(t => t.status === 4).length, color: '#999' }
-])
-
-const filteredTasks = computed(() => {
-  let tasks = taskStore.fetchTasks({ type: currentTab.value })
-
-  if (filterStatus.value) {
-    tasks = tasks.filter(t => t.status === Number(filterStatus.value))
-  }
-  if (filterPriority.value) {
-    tasks = tasks.filter(t => t.priority === Number(filterPriority.value))
-  }
-  if (searchKeyword.value) {
-    tasks = tasks.filter(t => t.title.includes(searchKeyword.value))
-  }
-
-  return tasks
-})
 
 const getPriorityText = (priority) => {
   const map = { 1: '低', 2: '中', 3: '高', 4: '紧急' }
@@ -265,6 +263,56 @@ const getStatusText = (status) => {
   const map = { 0: '未指派', 1: '待处理', 2: '进行中', 3: '已完成', 4: '已关闭' }
   return map[status] || '待处理'
 }
+const closeDropdowns = () => {
+  statusDropdownOpen.value = false
+  priorityDropdownOpen.value = false
+}
+
+
+// 获取任务列表
+const filteredTasks = async () => {
+  showLoadingToast();
+  tasks.value =  await taskStore.fetchTasks({ type: currentTab.value, status: filterStatus.value, priority:filterPriority.value, title:searchKeyword.value})
+  closeToast();
+}
+
+
+// 切换tab
+const changeTab = (tab)=>{
+  currentTab.value = tab;
+  filteredTasks();
+}
+
+// 改变状态
+const changeStatus = (status) =>{
+  filterStatus.value = status;
+  statusDropdownOpen.value = false;
+  filteredTasks();
+}
+
+// 改变优先级
+const changePriority = (priority) =>{
+  filterPriority.value = priority;
+  priorityDropdownOpen.value = false;
+  filteredTasks();
+}
+// 防抖函数
+const debounce = (fn, delay = 300) => {
+  let timer = null
+  return (...args) => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), delay)
+  }
+}
+// 搜索操作
+const searchHandle = debounce(() => {
+   filteredTasks();
+},500);
+
+onMounted(() => {
+  filteredTasks();
+})
+
 </script>
 
 <style scoped>

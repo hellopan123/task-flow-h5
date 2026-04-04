@@ -37,7 +37,7 @@
               <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
             </svg>
-            <span>{{ task.requirement_name }}</span>
+            <span>{{ task.requirement_info.requirement_name }}</span>
           </div>
         </div>
       </div>
@@ -93,15 +93,15 @@
           </div>
           <div class="info-row">
             <span class="info-label">负责人</span>
-            <div class="info-value with-avatar" v-if="task.owner_name">
-              <div class="avatar">{{ task.owner_name.charAt(0) }}</div>
-              {{ task.owner_name }}
+            <div class="info-value with-avatar" v-if="task.owner_info.nickname">
+              <div class="avatar">{{ task.owner_info.nickname.charAt(0) }}</div>
+              {{ task.owner_info.nickname }}
             </div>
             <span class="info-value unassigned" v-else>待指派</span>
           </div>
           <div class="info-row">
             <span class="info-label">创建人</span>
-            <span class="info-value">张三</span>
+            <span class="info-value">{{ task.creator_info.nickname }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">截止日期</span>
@@ -308,8 +308,8 @@ const handleClose = () => {
   taskStore.updateTaskStatus(task.value.id, 4)
 }
 
-onMounted(() => {
-  task.value = taskStore.getTaskById(route.params.id)
+onMounted(async() => {
+  task.value = await taskStore.getTaskById(route.params.id)
 })
 </script>
 

@@ -6,6 +6,7 @@ export const useTaskStore = defineStore('task', () => {
   const tasks = ref([])
   const taskStat = ref({});
   const currentTask = ref(null)
+  const loading = ref(false)
 
   // 模拟任务数据
   const mockTasks = [
@@ -101,58 +102,43 @@ export const useTaskStore = defineStore('task', () => {
     }
   ]
 
-  // 统计数据
-  const taskStats = computed(() => {
-    const list = tasks.value.length ? tasks.value : mockTasks
-    return {
-      pending: list.filter(t => t.status === 1).length,
-      inProgress: list.filter(t => t.status === 2).length,
-      completed: list.filter(t => t.status === 3).length,
-      closed: list.filter(t => t.status === 4).length,
-      total: list.length
-    }
-  })
-
-  function fetchTasks(filters = {}) {
-    let result = [...mockTasks]
-
-    if (filters.type === 'published') {
-      result = result.filter(t => t.creator_id === 1)
-    } else if (filters.type === 'assigned') {
-      result = result.filter(t => t.owner_id === 1)
-    }
-
-    if (filters.status) {
-      result = result.filter(t => t.status === filters.status)
-    }
-
-    if (filters.priority) {
-      result = result.filter(t => t.priority === filters.priority)
-    }
-
-    if (filters.search) {
-      result = result.filter(t => t.title.includes(filters.search))
-    }
-
-    tasks.value = result
-    return result
+  // 获取任务列表
+  function fetchTasks(params) {
+    loading.value = true
+    return taskApi.getList({ page: 1, limit: 100 ,...params})
+      .then(data => {
+        tasks.value = data?.list || data || []
+        return tasks.value
+      })
+      .catch(err => {
+        console.error('获取需求列表失败:', err)
+        return []
+      })
+      .finally(() => {
+        loading.value = false
+      })
   }
 
+  // 获取任务详情
   function getTaskById(id) {
-    currentTask.value = mockTasks.find(t => t.id === Number(id))
-    return currentTask.value
+    return taskApi.getDetail(id)
+    .then(data => {
+      currentTask.value = data
+      return data
+    })
+    .catch(err => {
+      console.error('获取需求详情失败:', err)
+      return null
+    })
   }
 
+  // 创建任务
   function createTask(taskData) {
-    const newTask = {
-      id: Date.now(),
-      ...taskData,
-      status: taskData.owner_id ? 1 : 0,
-      progress: 0,
-      create_time: new Date().toISOString()
-    }
-    mockTasks.push(newTask)
-    return newTask
+    return taskApi.createTask(taskData)
+      .then(res => {
+        fetchTasks()
+        return res
+      })
   }
 
   function batchCreateTasks(taskList, requirementId) {
@@ -208,7 +194,7 @@ export const useTaskStore = defineStore('task', () => {
   return {
     tasks,
     currentTask,
-    taskStats,
+    taskStat,
     fetchTasks,
     getTaskById,
     createTask,
