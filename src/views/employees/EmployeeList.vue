@@ -173,6 +173,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useEmployeeStore } from '@/stores/employee'
 import TabBar from '@/components/TabBar.vue'
+import {showSuccessToast,showToast} from 'vant'
 
 const employeeStore = useEmployeeStore()
 
@@ -196,26 +197,41 @@ const gradients = [
 
 const getAvatarGradient = (id) => gradients[id % gradients.length]
 
-const handleSearch = async () => {
+// 防抖函数
+const debounce = (fn, delay = 300) => {
+  let timer = null
+  return (...args) => {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), delay)
+  }
+}
+
+const handleSearch = debounce(async () => {
   if (searchKeyword.value) {
     employees.value = await employeeStore.searchEmployees(searchKeyword.value)
   } else {
     employees.value = await employeeStore.fetchEmployees()
   }
-}
+},500);
 
+// 添加员工
 const handleAddEmployee = async () => {
-  if (!newEmployee.value.nickname || !newEmployee.value.phone) {
-    alert('请填写必填信息')
+  if (!newEmployee.value.nickname) {
+    showToast('请填写用户名')
+    return
+  }
+  if (!newEmployee.value.phone) {
+    showToast('请填写手机号')
     return
   }
   try {
     await employeeStore.createEmployee(newEmployee.value)
     showAddDialog.value = false
+    showSuccessToast('添加成功');
     employees.value = await employeeStore.fetchEmployees()
     newEmployee.value = { nickname: '', phone: '', email: '', position: '' }
   } catch (error) {
-    alert('添加员工失败')
+    
   }
 }
 
@@ -466,8 +482,12 @@ onMounted(async () => {
 }
 
 .emp-contact {
-  font-size: 12px;
-  color: #999;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 4px;
 }
 
 .emp-contact span {

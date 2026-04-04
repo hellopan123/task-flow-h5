@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { encrypt } from './encrypt'
 import { useUserStore } from '@/stores/user'
+import { showToast, showLoadingToast } from 'vant'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 const SECURE_KEY = import.meta.env.VITE_APP_ENCRYPT_SECURE_KEY || 'default-secret-key'
@@ -140,43 +141,6 @@ instance.interceptors.response.use(
     return Promise.reject(error)
   },
 )
-
-// 显示 Toast 的简单实现
-function showToast(message) {
-  // 可以使用项目现有的 Toast 组件，如果没有则使用 alert
-  if (typeof uni !== 'undefined' && uni.showToast) {
-    uni.showToast({ title: message, icon: 'none' })
-  } else if (typeof vant !== 'undefined' && vant) {
-    vant.Toast(message)
-  } else {
-    // 简单的 DOM Toast
-    let toast = document.getElementById('api-toast')
-    if (!toast) {
-      toast = document.createElement('div')
-      toast.id = 'api-toast'
-      toast.style.cssText = `
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0,0,0,0.7);
-        color: #fff;
-        padding: 12px 24px;
-        border-radius: 8px;
-        z-index: 9999;
-        font-size: 14px;
-        max-width: 80%;
-        text-align: center;
-      `
-      document.body.appendChild(toast)
-    }
-    toast.textContent = message
-    toast.style.display = 'block'
-    setTimeout(() => {
-      toast.style.display = 'none'
-    }, 2000)
-  }
-}
 
 /**
  * 通用请求方法

@@ -24,7 +24,10 @@
     </div>
 
     <!-- 项目头部 -->
-    <div class="project-header" v-if="project">
+    <div class="project-header" v-if="loading">
+      <van-loading type="spinner" size="24px" style="text-align: center; padding: 40px;">加载中...</van-loading>
+    </div>
+    <div class="project-header" v-else-if="project">
       <div class="project-badges">
         <div class="project-status" :class="`status-${project.status}`">
           {{ getStatusText(project.status) }}
@@ -35,13 +38,13 @@
 
       <div class="project-stats">
         <div class="stat-item">
-          <span class="stat-value">{{ project.start_date?.split('-')[0] }}</span>
-          <span class="stat-label">开始年份</span>
+          <span class="stat-value">{{ project.start_date }}</span>
+          <span class="stat-label">开始时间</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
-          <span class="stat-value">{{ project.end_date?.split('-')[0] }}</span>
-          <span class="stat-label">结束年份</span>
+          <span class="stat-value">{{ project.end_date }}</span>
+          <span class="stat-label">结束时间</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
@@ -72,9 +75,9 @@
             <path d="M16 3.13a4 4 0 010 7.75"/>
           </svg>
           项目成员
-          <span class="count">{{ members.length }}</span>
+          <span class="count">{{ members.length || 0 }}</span>
         </div>
-        <button class="add-btn">
+        <button class="add-btn" @click="handleAddMember">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5v14M5 12h14"/>
           </svg>
@@ -84,11 +87,11 @@
       <div class="member-list">
         <div class="member-item" v-for="(member, index) in members" :key="index">
           <div class="member-avatar" :style="{ background: getAvatarGradient(index) }">
-            {{ member.name.charAt(0) }}
+            {{ member.name?.charAt(0) || '?' }}
           </div>
           <div class="member-info">
-            <span class="member-name">{{ member.name }}</span>
-            <span class="member-role">{{ member.role }}</span>
+            <span class="member-name">{{ member.name || '未知' }}</span>
+            <span class="member-role">{{ member.role || '未设置职位' }}</span>
           </div>
         </div>
       </div>
@@ -141,6 +144,49 @@
       </div>
     </div>
 
+    <!-- 添加成员弹窗 -->
+    <van-popup
+      v-model:show="showMemberPopup"
+      position="bottom"
+      round
+      closeable
+    >
+      <div class="popup-header">
+        <span>添加项目成员</span>
+      </div>
+      <div class="member-select-list">
+        <div v-if="availableMembers.length === 0" class="empty-tip">
+          暂无可添加的成员
+        </div>
+        <div
+          v-for="member in availableMembers"
+          :key="member.id"
+          class="member-select-item"
+          :class="{ selected: selectedMembers.includes(member.id) }"
+          @click="toggleMember(member.id)"
+        >
+          <div class="member-avatar" :style="{ background: getAvatarGradient(member.id) }">
+            {{ member.nickname?.charAt(0) }}
+          </div>
+          <div class="member-info">
+            <span class="member-name">{{ member.nickname }}</span>
+            <span class="member-role">{{ member.position || '未设置职位' }}</span>
+          </div>
+          <van-icon v-if="selectedMembers.includes(member.id)" name="success" color="#667eea" />
+        </div>
+      </div>
+      <div class="popup-footer">
+        <button class="btn-cancel" @click="showMemberPopup = false">取消</button>
+        <button
+          class="btn-confirm"
+          :disabled="selectedMembers.length === 0 || adding"
+          @click="confirmAddMember"
+        >
+          {{ adding ? '添加中...' : `添加 (${selectedMembers.length})` }}
+        </button>
+      </div>
+    </van-popup>
+
     <!-- 底部导航 -->
     <TabBar />
   </div>
@@ -150,13 +196,20 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useProjectStore } from '@/stores/project'
+import { request } from '@/utils/request'
+import { showToast, showLoadingToast, closeToast, showSuccessToast, showFailToast } from 'vant'
 import TabBar from '@/components/TabBar.vue'
 
 const route = useRoute()
 const projectStore = useProjectStore()
 const id = route.params.id
+const availableMembers = ref([]);
+const selectedMembers = ref([]);
+const showMemberPopup = ref(false);
+const adding = ref(false);
 
 const project = ref(null)
+const loading = ref(true)
 
 const members = ref([
   { name: '张三', role: '项目经理' },
@@ -166,12 +219,7 @@ const members = ref([
   { name: '钱七', role: '产品经理' }
 ])
 
-const requirements = ref([
-  { id: 1, name: '用户模块 - 登录注册功能', priority: 3, task_count: 5, total: 10, progress: 50, status: 2 },
-  { id: 2, name: '商品模块 - 商品展示功能', priority: 2, task_count: 3, total: 3, progress: 100, status: 3 },
-  { id: 3, name: '订单模块 - 订单处理功能', priority: 3, task_count: 2, total: 8, progress: 25, status: 1 },
-  { id: 4, name: '支付模块 - 支付功能', priority: 4, task_count: 0, total: 5, progress: 0, status: 1 }
-])
+const requirements = ref([])
 
 const gradients = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -205,8 +253,82 @@ const getReqStatusClass = (req) => {
   return 'pending'
 }
 
-onMounted(() => {
-  project.value = projectStore.getProjectById(id)
+// 添加项目成员
+const handleAddMember = async () => {
+  try {
+    const data = await request.get('/project/available_members', { id })
+    availableMembers.value = data || []
+    // 排除已存在的成员
+    const existingIds = project.value?.members?.map(m => m.user_id) || []
+    availableMembers.value = availableMembers.value.filter(m => !existingIds.includes(m.id))
+    selectedMembers.value = []
+    showMemberPopup.value = true
+  } catch (err) {
+    showToast(err.message || '获取成员列表失败')
+  }
+}
+
+// 切换成员选中状态
+const toggleMember = (memberId) => {
+  const index = selectedMembers.value.indexOf(memberId)
+  if (index > -1) {
+    selectedMembers.value.splice(index, 1)
+  } else {
+    selectedMembers.value.push(memberId)
+  }
+}
+
+// 确认添加成员
+const confirmAddMember = async () => {
+  if (selectedMembers.value.length === 0) return
+
+  adding.value = true
+  try {
+    await request.post('/project/add_members', {
+      id,
+      member_ids: selectedMembers.value
+    })
+    showSuccessToast('添加成功')
+    showMemberPopup.value = false
+    // 刷新项目详情
+    project.value = await projectStore.getProjectById(id)
+    // 更新成员列表
+    if (project.value?.members) {
+      members.value = project.value.members.map(m => ({
+        name: m.user_info?.nickname || '',
+        role: m.user_info?.position || '',
+        user_id: m.user_id
+      }))
+    }
+  } catch (err) {
+    showFailToast(err.message || '添加失败')
+  } finally {
+    adding.value = false
+  }
+}
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    const [projectData, requirementsData] = await Promise.all([
+      projectStore.getProjectById(id),
+      projectStore.fetchProjectRequirements(id)
+    ])
+    project.value = projectData
+    requirements.value = requirementsData
+    // 从 project 中获取成员列表
+    if (projectData?.members) {
+      members.value = projectData.members.map(m => ({
+        name: m.user_info?.nickname || '',
+        role: m.user_info?.position || '',
+        user_id: m.user_id
+      }))
+    }
+  } catch (err) {
+    showToast(err.message || '获取项目详情失败')
+  } finally {
+    loading.value = false
+  }
 })
 </script>
 
@@ -341,7 +463,7 @@ onMounted(() => {
 
 .stat-value {
   display: block;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   color: #667eea;
 }
@@ -481,11 +603,14 @@ onMounted(() => {
   font-size: 12px;
   font-weight: 500;
   color: #333;
+  text-align: left;
 }
 
 .member-role {
   font-size: 10px;
   color: #999;
+  display: block;
+  text-align: left;
 }
 
 .requirement-list {
@@ -582,5 +707,105 @@ onMounted(() => {
   height: 100%;
   background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
   border-radius: 2px;
+}
+
+/* 添加成员弹窗样式 */
+.popup-header {
+  padding: 16px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid #f0f0f0;
+  text-align: center;
+}
+
+.member-select-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.empty-tip {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+}
+
+.member-select-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.member-select-item:active {
+  background: #f5f5f5;
+}
+
+.member-select-item.selected {
+  background: #f0f5ff;
+}
+
+.member-select-item .member-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.member-select-item .member-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.member-select-item .member-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.member-select-item .member-role {
+  font-size: 12px;
+  color: #999;
+}
+
+.popup-footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px 24px;
+}
+
+.popup-footer .btn-cancel,
+.popup-footer .btn-confirm {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.popup-footer .btn-cancel {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.popup-footer .btn-confirm {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+}
+
+.popup-footer .btn-confirm:disabled {
+  background: #c4c4c4;
+  cursor: not-allowed;
 }
 </style>
