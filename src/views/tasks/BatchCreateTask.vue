@@ -88,10 +88,39 @@
         </a>
       </div>
 
-      <!-- 步骤3: 分组规则 -->
+      <!-- 步骤3: 截止日期 -->
       <div class="form-card">
         <div class="step-indicator">
           <div class="step-dot">3</div>
+          <span class="step-title">截止日期</span>
+        </div>
+        <div class="date-input-wrapper" @click="openCalendar">
+          <input
+            v-model="form.due_date"
+            type="text"
+            class="form-input date-input"
+            readonly
+            placeholder="选择日期"
+          />
+          <svg class="date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span class="clear-btn" v-if="form.due_date" @click.stop="clearDueDate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- 步骤4: 分组规则 -->
+      <div class="form-card">
+        <div class="step-indicator">
+          <div class="step-dot">4</div>
           <span class="step-title">分组规则</span>
         </div>
         <div class="group-options">
@@ -138,7 +167,7 @@
       <!-- 预览 -->
       <div class="form-card preview-card" v-if="form.file">
         <div class="step-indicator">
-          <div class="step-dot">4</div>
+          <div class="step-dot">5</div>
           <span class="step-title">预览</span>
         </div>
         <div class="preview-info">
@@ -163,6 +192,14 @@
         确认批量创建
       </button>
     </div>
+
+    <!-- 日历组件 -->
+    <van-calendar
+      v-model:show="showCalendar"
+      :min-date="minDate"
+      :show-confirm="false"
+      @confirm="onConfirmDate"
+    />
   </div>
 </template>
 
@@ -170,36 +207,56 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
+import { useRequirementStore } from '@/stores/requirement'
 import * as XLSX from 'xlsx'
+import { showToast } from 'vant'
 
 const router = useRouter()
 const taskStore = useTaskStore()
+const requirementStore = useRequirementStore()
 const fileInput = ref(null)
 
-// 关联需求下拉
-const requirementDropdownOpen = ref(false)
-const requirementSearch = ref('')
+// 需求选项列表
+const requirementOptions = ref([])
 
-const requirementOptions = [
-  { value: '', label: '请选择需求' },
-  { value: '1', label: '用户模块 - 登录注册功能' },
-  { value: '2', label: '商品模块 - 商品展示功能' },
-  { value: '3', label: '订单模块 - 订单处理功能' },
-  { value: '4', label: '支付模块 - 支付功能' },
-  { value: '5', label: '购物车模块 - 购物车功能' },
-  { value: '6', label: '用户模块 - 个人中心' },
-  { value: '7', label: '用户模块 - 收货地址' },
-  { value: '8', label: '商品模块 - 商品搜索' },
-  { value: '9', label: '商品模块 - 商品分类' },
-  { value: '10', label: '订单模块 - 订单列表' },
-  { value: '11', label: '订单模块 - 订单详情' },
-  { value: '12', label: '后台模块 - 管理员登录' }
-]
+// 获取需求列表
+const fetchRequirements = async () => {
+  try {
+    const data = await requirementStore.fetchRequirements()
+    requirementOptions.value = data.map(item => ({
+      value: item.id,
+      label: `${item.project_name || ''} - ${item.requirement_name}`
+    }))
+  } catch (error) {
+    console.error('获取需求列表失败:', error)
+  }
+}
+fetchRequirements()
+
+// 日历相关
+const showCalendar = ref(false)
+const minDate = new Date()
+
+const openCalendar = () => {
+  showCalendar.value = true
+}
+
+const onConfirmDate = (date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  form.value.due_date = `${year}-${month}-${day}`
+  showCalendar.value = false
+}
+
+const clearDueDate = () => {
+  form.value.due_date = ''
+}
 
 const filteredOptions = computed(() => {
-  if (!requirementSearch.value) return requirementOptions
+  if (!requirementSearch.value) return requirementOptions.value
   const keyword = requirementSearch.value.toLowerCase()
-  return requirementOptions.filter(opt => opt.label.toLowerCase().includes(keyword))
+  return requirementOptions.value.filter(opt => opt.label.toLowerCase().includes(keyword))
 })
 
 const toggleDropdown = () => {
@@ -214,6 +271,7 @@ const selectOption = (value, label) => {
 
 const form = ref({
   requirement_id: '',
+  due_date: '',
   file: null,
   groupType: 'count',
   groupCount: 10
@@ -263,12 +321,12 @@ const handleSubmit = () => {
     title: `批量任务${i + 1}`,
     description: '批量创建的任务',
     priority: 2,
-    due_date: '2024-03-15',
+    due_date: form.value.due_date || null,
     project_id: 1
   }))
 
   taskStore.batchCreateTasks(tasks, Number(form.value.requirement_id))
-  alert('批量创建成功')
+  showToast('批量创建成功')
   router.back()
 }
 </script>
@@ -721,5 +779,63 @@ const handleSubmit = () => {
   text-align: center;
   color: #999;
   font-size: 13px;
+}
+
+/* 日期输入样式 */
+.date-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.date-input {
+  width: 100%;
+  padding: 12px 40px 12px 16px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  font-size: 14px;
+  background: #fafafa;
+  color: #333;
+  cursor: pointer;
+}
+
+.date-input:focus {
+  border-color: #667eea;
+  background: white;
+  outline: none;
+}
+
+.date-input::placeholder {
+  color: #999;
+}
+
+.date-icon {
+  position: absolute;
+  right: 40px;
+  width: 18px;
+  height: 18px;
+  color: #999;
+  pointer-events: none;
+}
+
+.clear-btn {
+  position: absolute;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #999;
+}
+
+.clear-btn:hover {
+  color: #666;
+}
+
+.clear-btn svg {
+  width: 14px;
+  height: 14px;
 }
 </style>

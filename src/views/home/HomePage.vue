@@ -165,15 +165,15 @@ const userStore = useUserStore()
 const taskStore = useTaskStore()
 const notificationStore = useNotificationStore()
 
-const taskStats = computed(() => taskStore.taskStats)
+const taskStats = computed(() => taskStore.taskStat)
 const unreadCount = computed(() => notificationStore.unreadCount)
 
 const currentDay = ref('')
 const currentWeek = ref('')
 const currentYear = ref('')
 
-const assignedTasks = computed(() => {
-  const tasks = taskStore.fetchTasks({ type: 'assigned' })
+const assignedTasks = computed(async () => {
+  const tasks = await taskStore.fetchTasks({ type: '1' })
   return tasks.slice(0, 4)
 })
 

@@ -264,8 +264,7 @@
       </div>
     </div>
 
-    <!-- 底部导航 -->
-    <TabBar />
+
   </div>
 </template>
 
@@ -720,7 +719,7 @@ onMounted(async() => {
   gap: 10px;
   padding: 16px;
   position: fixed;
-  bottom: 70px;
+  bottom: 0px;
   left: 0;
   right: 0;
   background: white;

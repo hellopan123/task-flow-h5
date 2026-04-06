@@ -64,7 +64,7 @@
                   :key="opt.value"
                   class="dropdown-item"
                   :class="{ selected: taskForm.requirement_id === opt.value }"
-                  @click="selectRequirement(opt.value, opt.label)"
+                  @click="selectRequirement(opt.value, opt.label,opt.project_id)"
                 >{{ opt.label }}</div>
                 <div class="dropdown-empty" v-if="!filteredRequirementOptions.length">无匹配结果</div>
               </div>
@@ -157,7 +157,7 @@
               <line x1="8" y1="2" x2="8" y2="6"/>
               <line x1="3" y1="10" x2="21" y2="10"/>
             </svg>
-            <span class="clear-btn" v-if="taskForm.due_date" @click.stop="taskForm.due_date = ''">
+            <span class="clear-btn" v-if="taskForm.due_date" @click.stop="clearDueDate">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="18" y1="6" x2="6" y2="18"/>
                 <line x1="6" y1="6" x2="18" y2="18"/>
@@ -185,54 +185,85 @@
         </div>
       </div>
 
-      <button class="submit-btn" @click="handleSubmit">
+      <button class="submit-btn" @click="handleSubmit" :disabled="submitting" >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M5 12l5 5L20 7"/>
         </svg>
-        提交任务
+        {{ submitting ? '提交中...' : '提交任务' }}
       </button>
     </div>
 
-    <!-- 日期选择弹窗 -->
-    <div class="date-picker-overlay" v-if="showDatePicker" @click="showDatePicker = false">
-      <div class="date-picker-panel" @click.stop>
-        <div class="picker-header">
-          <span class="picker-cancel" @click="showDatePicker = false">取消</span>
-          <span class="picker-title">选择日期</span>
-          <span class="picker-confirm" @click="confirmDate">确定</span>
-        </div>
-        <div class="picker-content">
-          <div class="picker-column">
-            <div class="picker-label">年</div>
-            <div class="picker-wheel" @scroll="onScroll('year', $event)">
-              <div class="picker-item" v-for="y in years" :key="y" :class="{ active: y === selectedYear }" @click="selectedYear = y">{{ y }}</div>
-            </div>
-          </div>
-          <div class="picker-column">
-            <div class="picker-label">月</div>
-            <div class="picker-wheel" @scroll="onScroll('month', $event)">
-              <div class="picker-item" v-for="m in months" :key="m" :class="{ active: m === selectedMonth }" @click="selectedMonth = m">{{ m }}月</div>
-            </div>
-          </div>
-          <div class="picker-column">
-            <div class="picker-label">日</div>
-            <div class="picker-wheel" @scroll="onScroll('day', $event)">
-              <div class="picker-item" v-for="d in days" :key="d" :class="{ active: d === selectedDay }" @click="selectedDay = d">{{ d }}日</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- 日历组件 -->
+    <van-calendar
+      v-model:show="showDatePicker"
+      :min-date="minDate"
+      :show-confirm="false"
+      @confirm="confirmDate"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
+import { useRequirementStore } from '@/stores/requirement'
+import {useEmployeeStore} from '@/stores/employee'
+import {showLoadingToast,showToast,closeToast, showSuccessToast} from 'vant'
 
 const router = useRouter()
 const taskStore = useTaskStore()
+const requirementStore = useRequirementStore()
+const employeeStore = useEmployeeStore();
+
+// 需求选项列表
+const requirementOptions = ref([])
+// 员工选项列表
+const ownerOptions = ref([])
+const submitting = ref(false);
+const taskForm = ref({
+  title: '',
+  requirement_id: '',
+  owner_id: '',
+  priority: 2,
+  due_date: '',
+  description: '',
+  project_id: 1,
+  creator_id: 1
+})
+
+// 获取需求列表
+const fetchRequirements = async () => {
+  try {
+    const data = await requirementStore.fetchRequirements()
+    requirementOptions.value = data.map(item => ({
+      value: item.id,
+      label: `${item.project_name || ''} - ${item.requirement_name}`,
+      project_id: item.project_id
+    }))
+  } catch (error) {
+    console.error('获取需求列表失败:', error)
+  }
+}
+
+// 获取员工列表
+const fetchEmployees = async () => {
+  try {
+    const data = await employeeStore.fetchEmployees({ page: 1, limit: 100 })
+    const list = data?.list || data || []
+    ownerOptions.value = list.map(item => ({
+      value: item.id,
+      label: item.nickname || item.name || item.username
+    }))
+  } catch (error) {
+    console.error('获取员工列表失败:', error)
+  }
+}
+
+onMounted(() => {
+  fetchRequirements()
+  fetchEmployees()
+})
 
 const priorities = [
   { value: 1, label: '低', color: '#8c8c8c' },
@@ -246,94 +277,37 @@ const ownerDropdownOpen = ref(false)
 const requirementSearch = ref('')
 const ownerSearch = ref('')
 
-// 日期选择器
+// 日历相关
 const showDatePicker = ref(false)
-const selectedYear = ref(2026)
-const selectedMonth = ref(1)
-const selectedDay = ref(1)
-
-const currentYear = new Date().getFullYear()
-const years = Array.from({ length: 10 }, (_, i) => currentYear - 5 + i)
-const months = Array.from({ length: 12 }, (_, i) => i + 1)
-const days = computed(() => {
-  const daysInMonth = new Date(selectedYear.value, selectedMonth.value, 0).getDate()
-  return Array.from({ length: daysInMonth }, (_, i) => i + 1)
-})
-
-const confirmDate = () => {
-  const monthStr = String(selectedMonth.value).padStart(2, '0')
-  const dayStr = String(selectedDay.value).padStart(2, '0')
-  taskForm.value.due_date = `${selectedYear.value}-${monthStr}-${dayStr}`
-  showDatePicker.value = false
-}
-
-const onScroll = (type, event) => {
-  // 滚轮滚动时自动选中中间项
-  const wheel = event.target
-  const itemHeight = 40
-  const scrollTop = wheel.scrollTop
-  const index = Math.round(scrollTop / itemHeight)
-  if (type === 'year') selectedYear.value = years[index] || years[0]
-  else if (type === 'month') selectedMonth.value = months[index] || months[0]
-  else if (type === 'day') selectedDay.value = days.value[index] || days.value[0]
-}
+const minDate = new Date()
 
 const openDatePicker = () => {
   closeDropdowns()
-  // 如果已有日期则解析，否则使用当前日期
-  if (taskForm.value.due_date) {
-    const date = new Date(taskForm.value.due_date)
-    selectedYear.value = date.getFullYear()
-    selectedMonth.value = date.getMonth() + 1
-    selectedDay.value = date.getDate()
-  } else {
-    const now = new Date()
-    selectedYear.value = now.getFullYear()
-    selectedMonth.value = now.getMonth() + 1
-    selectedDay.value = now.getDate()
-  }
   showDatePicker.value = true
 }
 
-const requirementOptions = [
-  { value: '', label: '选择需求' },
-  { value: '1', label: '用户模块 - 登录注册功能' },
-  { value: '2', label: '商品模块 - 商品展示功能' },
-  { value: '3', label: '订单模块 - 订单处理功能' },
-  { value: '4', label: '支付模块 - 支付功能' },
-  { value: '5', label: '购物车模块 - 购物车功能' },
-  { value: '6', label: '用户模块 - 个人中心' },
-  { value: '7', label: '用户模块 - 收货地址' },
-  { value: '8', label: '商品模块 - 商品搜索' },
-  { value: '9', label: '商品模块 - 商品分类' },
-  { value: '10', label: '订单模块 - 订单列表' },
-  { value: '11', label: '订单模块 - 订单详情' },
-  { value: '12', label: '后台模块 - 管理员登录' }
-]
+const confirmDate = (date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  taskForm.value.due_date = `${year}-${month}-${day}`
+  showDatePicker.value = false
+}
 
-const ownerOptions = [
-  { value: '', label: '选择负责人' },
-  { value: '2', label: '李四' },
-  { value: '3', label: '王五' },
-  { value: '4', label: '赵六' },
-  { value: '5', label: '张三' },
-  { value: '6', label: '钱七' },
-  { value: '7', label: '孙八' },
-  { value: '8', label: '周九' },
-  { value: '9', label: '吴十' },
-  { value: '10', label: '郑十一' }
-]
+const clearDueDate = () => {
+  taskForm.value.due_date = ''
+}
 
 const filteredRequirementOptions = computed(() => {
-  if (!requirementSearch.value) return requirementOptions
+  if (!requirementSearch.value) return requirementOptions.value
   const keyword = requirementSearch.value.toLowerCase()
-  return requirementOptions.filter(opt => opt.label.toLowerCase().includes(keyword))
+  return requirementOptions.value.filter(opt => opt.label.toLowerCase().includes(keyword))
 })
 
 const filteredOwnerOptions = computed(() => {
-  if (!ownerSearch.value) return ownerOptions
+  if (!ownerSearch.value) return ownerOptions.value
   const keyword = ownerSearch.value.toLowerCase()
-  return ownerOptions.filter(opt => opt.label.toLowerCase().includes(keyword))
+  return ownerOptions.value.filter(opt => opt.label.toLowerCase().includes(keyword))
 })
 
 const closeDropdowns = () => {
@@ -346,7 +320,7 @@ const toggleDropdown = (type) => {
     requirementDropdownOpen.value = !requirementDropdownOpen.value
     ownerDropdownOpen.value = false
     if (requirementDropdownOpen.value) {
-      requirementSearch.value = getSelectedLabel(requirementOptions, taskForm.value.requirement_id)
+      requirementSearch.value = getSelectedLabel(requirementOptions.value, taskForm.value.requirement_id)
       nextTick(() => {
         const input = document.querySelector('.requirement-wrapper .select-input')
         if (input) input.focus()
@@ -356,7 +330,7 @@ const toggleDropdown = (type) => {
     ownerDropdownOpen.value = !ownerDropdownOpen.value
     requirementDropdownOpen.value = false
     if (ownerDropdownOpen.value) {
-      ownerSearch.value = getSelectedLabel(ownerOptions, taskForm.value.owner_id)
+      ownerSearch.value = getSelectedLabel(ownerOptions.value, taskForm.value.owner_id)
       nextTick(() => {
         const input = document.querySelector('.owner-wrapper .select-input')
         if (input) input.focus()
@@ -370,8 +344,9 @@ const getSelectedLabel = (options, value) => {
   return opt ? opt.label : ''
 }
 
-const selectRequirement = (value, label) => {
+const selectRequirement = (value, label,pro_id) => {
   taskForm.value.requirement_id = value
+  taskForm.value.project_id = pro_id
   requirementSearch.value = label
   requirementDropdownOpen.value = false
 }
@@ -382,30 +357,30 @@ const selectOwner = (value, label) => {
   ownerDropdownOpen.value = false
 }
 
-const taskForm = ref({
-  title: '',
-  requirement_id: '',
-  owner_id: '',
-  priority: 2,
-  due_date: '',
-  description: '',
-  project_id: 1,
-  creator_id: 1
-})
 
-const handleSubmit = () => {
+// 处理提交
+const handleSubmit = async () => {
   if (!taskForm.value.title) {
-    alert('请输入任务标题')
+    showToast('请输入任务标题')
     return
   }
   if (!taskForm.value.requirement_id) {
-    alert('请选择关联需求')
+    showToast('请选择关联需求')
     return
   }
-
-  taskStore.createTask(taskForm.value)
-  alert('创建成功')
-  router.back()
+  showLoadingToast({ message: '创建中...', forbidClick: true })
+  submitting.value = true
+  try{
+    await taskStore.createTask(taskForm.value)
+    showSuccessToast('提交成功');
+  }finally{
+    submitting.value = false
+    // 延迟跳转
+    setTimeout(()=>{
+      router.back()
+    },500);
+  }
+  
 }
 </script>
 
@@ -818,103 +793,5 @@ const handleSubmit = () => {
 .submit-btn svg {
   width: 20px;
   height: 20px;
-}
-
-/* 日期选择弹窗 */
-.date-picker-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  animation: fadeIn 0.2s ease;
-}
-
-.date-picker-panel {
-  width: 100%;
-  background: white;
-  border-radius: 20px 20px 0 0;
-  animation: slideUp 0.3s ease;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.picker-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.picker-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-}
-
-.picker-cancel, .picker-confirm {
-  font-size: 15px;
-  padding: 6px 12px;
-}
-
-.picker-cancel {
-  color: #999;
-}
-
-.picker-confirm {
-  color: #667eea;
-  font-weight: 500;
-}
-
-.picker-content {
-  display: flex;
-  justify-content: center;
-  padding: 20px 10px;
-  gap: 10px;
-}
-
-.picker-column {
-  flex: 1;
-  max-width: 100px;
-}
-
-.picker-label {
-  text-align: center;
-  font-size: 13px;
-  color: #999;
-  margin-bottom: 10px;
-}
-
-.picker-wheel {
-  height: 200px;
-  overflow-y: scroll;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.picker-wheel::-webkit-scrollbar {
-  display: none;
-}
-
-.picker-item {
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  color: #333;
-  scroll-snap-align: start;
-  transition: all 0.2s;
-}
-
-.picker-item.active {
-  font-size: 18px;
-  font-weight: 600;
-  color: #667eea;
 }
 </style>

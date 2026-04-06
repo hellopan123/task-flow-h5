@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { request } from '@/utils/request'
+import { requirementApi } from '@/api'
 
 export const useRequirementStore = defineStore('requirement', () => {
   const requirements = ref([])
+  const requirementList = ref([])
   const loading = ref(false)
   const currentRequirement = ref(null)
 
@@ -14,6 +16,23 @@ export const useRequirementStore = defineStore('requirement', () => {
       .then(data => {
         requirements.value = data?.list || data || []
         return requirements.value
+      })
+      .catch(err => {
+        console.error('获取需求列表失败:', err)
+        return []
+      })
+      .finally(() => {
+        loading.value = false
+      })
+  }
+
+  function fetchRequirements(params) {
+    loading.value = true
+    console.log(params);
+    return requirementApi.getList({ page: 1, limit: 100 ,...params})
+      .then(data => {
+        requirementList.value = data?.list || data || []
+        return requirementList.value
       })
       .catch(err => {
         console.error('获取需求列表失败:', err)
@@ -58,6 +77,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     requirements,
     loading,
     fetchRequirementsByProject,
+    fetchRequirements,
     createRequirement,
     updateRequirement,
     deleteRequirement,

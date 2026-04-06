@@ -127,9 +127,9 @@
             <div class="task-content">
               <span class="task-title">{{ task.title }}</span>
               <div class="task-meta">
-                <div class="task-owner" v-if="task.owner_name">
-                  <div class="owner-avatar">{{ task.owner_name.charAt(0) }}</div>
-                  {{ task.owner_name }}
+                <div class="task-owner" v-if="task.owner_info.nickname">
+                  <div class="owner-avatar">{{ task.owner_info.nickname.charAt(0) }}</div>
+                  {{ task.owner_info.nickname }}
                 </div>
                 <span class="task-status" :class="`status-${task.status}`">
                   {{ getTaskStatusText(task.status) }}
@@ -150,9 +150,11 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useRequirementStore } from '@/stores/requirement'
+import {useTaskStore} from '@/stores/task'
 
 const route = useRoute()
 const requirementStore = useRequirementStore()
+const taskStore = useTaskStore();
 const projectId = route.params.id
 const requirementId = route.params.reqId
 
@@ -167,10 +169,10 @@ const requirement = ref({
 })
 
 const tasks = ref([
-  { id: 1, title: '完成用户登录功能', owner_name: '李四', status: 2 },
-  { id: 2, title: '实现用户注册功能', owner_name: '李四', status: 1 },
-  { id: 3, title: '个人资料编辑功能', owner_name: '王五', status: 1 },
-  { id: 4, title: '头像上传功能', owner_name: null, status: 0 }
+  // { id: 1, title: '完成用户登录功能', owner_name: '李四', status: 2 },
+  // { id: 2, title: '实现用户注册功能', owner_name: '李四', status: 1 },
+  // { id: 3, title: '个人资料编辑功能', owner_name: '王五', status: 1 },
+  // { id: 4, title: '头像上传功能', owner_name: null, status: 0 }
 ])
 
 const getPriorityText = (p) => ({ 1: '低', 2: '中', 3: '高', 4: '紧急' }[p] || '中')
@@ -183,6 +185,7 @@ const handleExport = () => {
 // 获取详情信息
 onMounted(async () => {
   requirement.value = await requirementStore.getRequirementById(requirementId)
+  tasks.value = await taskStore.fetchTasks({requirement_id:requirementId})
 })
 </script>
 
