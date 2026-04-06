@@ -2,8 +2,18 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '@/api'
 
+// 从 localStorage 读取用户信息
+const getStoredUserInfo = () => {
+  try {
+    const stored = localStorage.getItem('userInfo')
+    return stored ? JSON.parse(stored) : null
+  } catch (e) {
+    return null
+  }
+}
+
 export const useUserStore = defineStore('user', () => {
-  const userInfo = ref(null)
+  const userInfo = ref(getStoredUserInfo()) // 从 localStorage 初始化
   const token = ref(localStorage.getItem('token') || '')
   const refreshToken = ref(localStorage.getItem('refreshToken') || '')
 
@@ -11,6 +21,12 @@ export const useUserStore = defineStore('user', () => {
 
   function setUserInfo(info) {
     userInfo.value = info
+    // 存储到 localStorage
+    if (info) {
+      localStorage.setItem('userInfo', JSON.stringify(info))
+    } else {
+      localStorage.removeItem('userInfo')
+    }
   }
 
   function setToken(newToken, newRefreshToken = '') {
@@ -28,6 +44,7 @@ export const useUserStore = defineStore('user', () => {
     refreshToken.value = ''
     localStorage.removeItem('token')
     localStorage.removeItem('refreshToken')
+    localStorage.removeItem('userInfo')
   }
 
   // 登录

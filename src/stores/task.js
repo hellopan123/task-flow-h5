@@ -191,6 +191,34 @@ export const useTaskStore = defineStore('task', () => {
 
     }
   }
+
+  // 更新任务负责人
+  async function updateTaskOwner(taskId, ownerId) {
+
+    try {
+      const result = await taskApi.updateTaskOwner({owner_id:ownerId,id:taskId})
+      const task = mockTasks.find(t => t.id === taskId)
+      if (task) {
+        task.owner_id = ownerId
+        task.status = 1 // 指派后变为待处理状态
+      }
+      return task
+    } catch (error) {
+      console.error('更新负责人失败:', error)
+      return []
+    } finally {
+
+    }
+
+
+    // const task = mockTasks.find(t => t.id === taskId)
+    // if (task) {
+    //   task.owner_id = ownerId
+    //   task.status = 1 // 指派后变为待处理状态
+    // }
+    // return task
+  }
+
   return {
     tasks,
     currentTask,
@@ -200,6 +228,7 @@ export const useTaskStore = defineStore('task', () => {
     createTask,
     batchCreateTasks,
     updateTaskStatus,
-    getStatsByOwnerId
+    getStatsByOwnerId,
+    updateTaskOwner
   }
 })

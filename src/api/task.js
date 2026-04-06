@@ -9,4 +9,6 @@ export const taskApi = {
   getDetail: (id) => request.get('/task/detail', {id}),
   // 获取详情
   createTask: (params) => request.post('/task/create', params),
+  // 更新负责人
+  updateTaskOwner:(params) => request.post('/task/assign',params),
 }

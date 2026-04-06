@@ -1,5 +1,5 @@
 <template>
-  <div class="page-container">
+  <div class="page-container" @click="closeEmployeeDropdown">
     <!-- 背景装饰 -->
     <div class="bg-decoration">
       <div class="blob blob-1"></div>
@@ -169,33 +169,91 @@
 
       <!-- 操作按钮 -->
       <div class="action-buttons">
-        <button class="btn secondary" @click="showAssignDialog = true">
+        <button class="btn secondary" @click="openAssignDialog" v-if="showAssignBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
           指派
         </button>
-        <button class="btn primary" @click="handleStart" v-if="task.status === 1">
+        <button class="btn primary" @click="handleStart" v-if="showStartBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="5,3 19,12 5,21"/>
           </svg>
           开始
         </button>
-        <button class="btn success" @click="showCompleteDialog = true" v-if="task.status === 2">
+        <button class="btn success" @click="showCompleteDialog = true" v-if="showCompleteBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
             <polyline points="22,4 12,14.01 9,11.01"/>
           </svg>
           完成
         </button>
-        <button class="btn" @click="handleClose" v-if="task.status === 3">
+        <button class="btn" @click="handleClose" v-if="showCloseBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/>
             <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
           </svg>
           关闭
         </button>
+      </div>
+    </div>
+
+    <!-- 指派弹窗 -->
+    <div class="dialog-overlay" v-if="showAssignDialog" @click="closeAssignDialog">
+      <div class="dialog-content" @click.stop>
+        <div class="dialog-header">
+          <span>指派任务</span>
+          <button class="close-btn" @click="closeAssignDialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="form-item">
+            <label>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              选择负责人 <span class="required">*</span>
+            </label>
+            <div class="select-wrapper" @click.stop>
+              <div class="form-select" :class="{ active: employeeDropdownOpen }" @click="toggleEmployeeDropdown">
+                <input
+                  v-model="employeeSearch"
+                  type="text"
+                  class="select-input"
+                  placeholder="搜索或选择负责人..."
+                  @focus="employeeDropdownOpen = true"
+                  @click="toggleEmployeeDropdown"
+                />
+                <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 下拉框放在 dialog-body 外面，使用 fixed 定位 -->
+        <div class="dropdown-panel fixed-dropdown" v-if="employeeDropdownOpen">
+          <div class="dropdown-list">
+            <div
+              v-for="emp in filteredEmployees"
+              :key="emp.value"
+              class="dropdown-item"
+              :class="{ selected: selectedEmployeeId == emp.value }"
+              @click="selectEmployee(emp.value, emp.label)"
+            >{{ emp.label }}</div>
+            <div class="dropdown-empty" v-if="!filteredEmployees.length">无匹配结果</div>
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button class="cancel-btn" @click="closeAssignDialog">取消</button>
+          <button class="confirm-btn" @click="handleAssign" :disabled="!selectedEmployeeId">确认指派</button>
+        </div>
       </div>
     </div>
 
@@ -269,17 +327,155 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
+import { useUserStore } from '@/stores/user'
+import { useEmployeeStore } from '@/stores/employee'
 import TabBar from '@/components/TabBar.vue'
+import { showToast, showSuccessToast } from 'vant'
 
 const route = useRoute()
 const taskStore = useTaskStore()
+const userStore = useUserStore()
+const employeeStore = useEmployeeStore()
 
 const task = ref(null)
 const showAssignDialog = ref(false)
 const showCompleteDialog = ref(false)
+
+// 员工列表相关
+const employeeOptions = ref([])
+const employeeDropdownOpen = ref(false)
+const employeeSearch = ref('')
+const selectedEmployeeId = ref(null)
+
+// 获取员工列表
+const fetchEmployees = async () => {
+  try {
+    const data = await employeeStore.fetchEmployees({ page: 1, limit: 100 })
+    const list = data?.list || data || []
+    employeeOptions.value = list.map(item => ({
+      value: item.id,
+      label: item.nickname || item.name || item.username
+    }))
+  } catch (error) {
+    console.error('获取员工列表失败:', error)
+  }
+}
+
+// 过滤员工列表
+const filteredEmployees = computed(() => {
+  if (!employeeSearch.value) return employeeOptions.value
+  const keyword = employeeSearch.value.toLowerCase()
+  return employeeOptions.value; //filter(emp => emp.label.toLowerCase().includes(keyword))
+})
+
+// 选择员工
+const selectEmployee = (value, label) => {
+  selectedEmployeeId.value = value
+  employeeSearch.value = label
+  employeeDropdownOpen.value = false
+}
+
+// 关闭下拉
+const closeEmployeeDropdown = () => {
+  employeeDropdownOpen.value = false
+}
+
+// 切换员工下拉
+const toggleEmployeeDropdown = () => {
+  // 如果已经有选中的员工，同步搜索框的值
+  if (selectedEmployeeId.value && !employeeDropdownOpen.value) {
+    const emp = employeeOptions.value.find(e => e.value == selectedEmployeeId.value)
+    if (emp) {
+      employeeSearch.value = emp.label
+    }
+  }
+  employeeDropdownOpen.value = !employeeDropdownOpen.value
+}
+
+// 当前登录用户ID
+const currentUserId = computed(() => userStore.userInfo?.id)
+
+// 状态说明：
+// 0: 未指派
+// 1: 待处理
+// 2: 进行中
+// 3: 已完成
+// 4: 已关闭
+
+// 判断是否显示指派按钮：发布者且状态为待处理
+const showAssignBtn = computed(() => {
+  if (!task.value || !currentUserId.value) return false
+  return task.value.creator_id == currentUserId.value && task.value.status === 1
+})
+
+// 判断是否显示开始按钮：负责人且状态为待处理
+const showStartBtn = computed(() => {
+  if (!task.value || !currentUserId.value) return false
+  return task.value.owner_id == currentUserId.value && task.value.status === 1
+})
+
+// 判断是否显示完成按钮：负责人且状态为进行中
+const showCompleteBtn = computed(() => {
+  if (!task.value || !currentUserId.value) return false
+  return task.value.owner_id == currentUserId.value && task.value.status === 2
+})
+
+// 判断是否显示关闭按钮：发布者且状态为已完成
+const showCloseBtn = computed(() => {
+  if (!task.value || !currentUserId.value) return false
+  return task.value.creator_id == currentUserId.value && task.value.status === 3
+})
+
+// 指派任务
+const handleAssign = async () => {
+  if (!selectedEmployeeId.value) {
+    showToast('请选择负责人')
+    return
+  }
+  // 更新任务的负责人
+  task.value.owner_id = selectedEmployeeId.value
+  task.value.status = 1 // 设置为待处理状态
+
+  // 调用接口更新任务
+  try {
+    await taskStore.updateTaskOwner(task.value.id, selectedEmployeeId.value)
+    showSuccessToast('指派成功')
+    closeAssignDialog()
+    
+    // 刷新数据
+    taskStore.getTaskById(task.value.id).then(data => {
+      task.value = data
+    })
+  } catch (error) {
+    showToast('指派失败')
+  }
+}
+
+// 打开指派弹窗时初始化
+const openAssignDialog = () => {
+  // 如果已有负责人，显示在选择框中
+  if (task.value && task.value.owner_id) {
+    const emp = employeeOptions.value.find(e => e.value == task.value.owner_id)
+    if (emp) {
+      selectedEmployeeId.value = task.value.owner_id
+      employeeSearch.value = emp.label
+    }
+  } else {
+    // 没有负责人时重置
+    selectedEmployeeId.value = null
+    employeeSearch.value = ''
+  }
+  showAssignDialog.value = true
+}
+
+// 关闭指派弹窗时重置
+const closeAssignDialog = () => {
+  showAssignDialog.value = false
+  employeeDropdownOpen.value = false
+}
 
 const getPriorityText = (priority) => {
   const map = { 1: '低', 2: '中', 3: '高', 4: '紧急' }
@@ -308,7 +504,12 @@ const handleClose = () => {
 }
 
 onMounted(async() => {
-  task.value = await taskStore.getTaskById(route.params.id)
+  await Promise.all([
+    taskStore.getTaskById(route.params.id).then(data => {
+      task.value = data
+    }),
+    fetchEmployees()
+  ])
 })
 </script>
 
@@ -786,6 +987,7 @@ onMounted(async() => {
 .dialog-content {
   background: white;
   width: 100%;
+  height: 500px;
   border-radius: 20px 20px 0 0;
   animation: slideUp 0.3s ease;
 }
@@ -825,14 +1027,11 @@ onMounted(async() => {
 }
 
 .dialog-body {
-  padding: 20px;
+  padding: 20px 20px 0px 20px;
   max-height: 60vh;
   overflow-y: auto;
 }
 
-.form-item {
-  margin-bottom: 20px;
-}
 
 .form-item label {
   display: flex;
@@ -900,6 +1099,9 @@ onMounted(async() => {
   gap: 12px;
   padding: 20px;
   border-top: 1px solid #f0f0f0;
+  position: fixed;
+  width: 100%;
+  bottom: 0px;
 }
 
 .cancel-btn, .confirm-btn {
@@ -921,5 +1123,116 @@ onMounted(async() => {
   background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
   color: white;
   box-shadow: 0 4px 12px rgba(82, 196, 26, 0.3);
+}
+
+/* 指派弹窗样式 */
+.select-wrapper {
+  position: relative;
+}
+
+.form-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  font-size: 14px;
+  background: #fafafa;
+  cursor: pointer;
+}
+
+.form-select.active {
+  border-color: #667eea;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.select-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+  color: #333;
+  padding: 0;
+  cursor: pointer;
+}
+
+.select-input::placeholder {
+  color: #999;
+}
+
+.select-arrow {
+  width: 16px;
+  height: 16px;
+  color: #999;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.form-select.active .select-arrow {
+  transform: rotate(180deg);
+  color: #667eea;
+}
+
+.dropdown-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  overflow: hidden;
+}
+
+/* 固定定位的下拉框 - 用于弹窗内 */
+.fixed-dropdown {
+  position: fixed;
+  top: auto;
+  left: 16px;
+  right: 16px;
+  /* bottom: 100px; */
+  max-height: 200px;
+  border-radius: 12px;
+}
+
+.dropdown-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.dropdown-item {
+  padding: 12px 16px;
+  font-size: 14px;
+  color: #333;
+  transition: all 0.15s;
+}
+
+.dropdown-item:active {
+  background: #f5f5f5;
+}
+
+.dropdown-item.selected {
+  color: #667eea;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  font-weight: 500;
+}
+
+.dropdown-empty {
+  padding: 20px;
+  text-align: center;
+  color: #999;
+  font-size: 13px;
+}
+
+.confirm-btn:disabled {
+  background: #ccc;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 </style>
