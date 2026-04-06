@@ -215,6 +215,8 @@ const router = useRouter()
 const taskStore = useTaskStore()
 const requirementStore = useRequirementStore()
 const fileInput = ref(null)
+const requirementDropdownOpen = ref(false);
+const requirementSearch = ref(null);
 
 // 需求选项列表
 const requirementOptions = ref([])
@@ -225,7 +227,8 @@ const fetchRequirements = async () => {
     const data = await requirementStore.fetchRequirements()
     requirementOptions.value = data.map(item => ({
       value: item.id,
-      label: `${item.project_name || ''} - ${item.requirement_name}`
+      label: `${item.project_name || ''} - ${item.requirement_name}`,
+      project_id: item.project_id
     }))
   } catch (error) {
     console.error('获取需求列表失败:', error)

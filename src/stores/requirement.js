@@ -26,7 +26,7 @@ export const useRequirementStore = defineStore('requirement', () => {
       })
   }
 
-  function fetchRequirements(params) {
+  function fetchRequirements(params={}) {
     loading.value = true
     console.log(params);
     return requirementApi.getList({ page: 1, limit: 100 ,...params})
