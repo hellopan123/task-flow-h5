@@ -11,4 +11,6 @@ export const taskApi = {
   createTask: (params) => request.post('/task/create', params),
   // 更新负责人
   updateTaskOwner:(params) => request.post('/task/assign',params),
+  // 批量添加
+  batchCreateTask:(params) => request.post('/task/batch',params),
 }

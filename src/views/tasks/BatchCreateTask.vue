@@ -45,7 +45,7 @@
                 :key="opt.value"
                 class="dropdown-item"
                 :class="{ selected: form.requirement_id === opt.value }"
-                @click="selectOption(opt.value, opt.label)"
+                @click="selectOption(opt.value, opt.label,opt.project_id)"
               >{{ opt.label }}</div>
               <div class="dropdown-empty" v-if="!filteredOptions.length">无匹配结果</div>
             </div>
@@ -86,6 +86,30 @@
           </svg>
           下载导入模板
         </a>
+
+        <!-- 优先级选择 -->
+        <div class="priority-section">
+          <div class="priority-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+            优先级
+          </div>
+          <div class="priority-options">
+            <label
+              v-for="p in priorities"
+              :key="p.value"
+              class="priority-option"
+              :class="{ active: form.priority === p.value }"
+            >
+              <input type="radio" v-model="form.priority" :value="p.value" />
+              <span class="priority-dot" :style="{ background: p.color }"></span>
+              <span class="priority-label">{{ p.label }}</span>
+            </label>
+          </div>
+        </div>
       </div>
 
       <!-- 步骤3: 截止日期 -->
@@ -117,10 +141,10 @@
         </div>
       </div>
 
-      <!-- 步骤4: 分组规则 -->
+      <!-- 步骤5: 分组规则 -->
       <div class="form-card">
         <div class="step-indicator">
-          <div class="step-dot">4</div>
+          <div class="step-dot">5</div>
           <span class="step-title">分组规则</span>
         </div>
         <div class="group-options">
@@ -167,7 +191,7 @@
       <!-- 预览 -->
       <div class="form-card preview-card" v-if="form.file">
         <div class="step-indicator">
-          <div class="step-dot">5</div>
+          <div class="step-dot">6</div>
           <span class="step-title">预览</span>
         </div>
         <div class="preview-info">
@@ -266,18 +290,29 @@ const toggleDropdown = () => {
   requirementDropdownOpen.value = !requirementDropdownOpen.value
 }
 
-const selectOption = (value, label) => {
+const selectOption = (value, label,project_id) => {
   form.value.requirement_id = value
+  form.value.project_id = project_id
   requirementSearch.value = label
   requirementDropdownOpen.value = false
 }
 
+// 优先级选项
+const priorities = [
+  { value: 1, label: '低', color: '#8c8c8c' },
+  { value: 2, label: '中', color: '#1890ff' },
+  { value: 3, label: '高', color: '#faad14' },
+  { value: 4, label: '紧急', color: '#ff4d4f' }
+]
+
 const form = ref({
   requirement_id: '',
+  project_id:'',
   due_date: '',
   file: null,
+  priority: 2,
   groupType: 'count',
-  groupCount: 10
+  groupCount: 4
 })
 
 const excelData = ref([])
@@ -299,7 +334,8 @@ const handleFileChange = (e) => {
       const data = new Uint8Array(e.target.result)
       const workbook = XLSX.read(data, { type: 'array' })
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
-      const jsonData = XLSX.utils.sheet_to_json(firstSheet)
+      console.log(firstSheet);
+      const jsonData = XLSX.utils.sheet_to_json(firstSheet,{ header: 1 ,blankrows:false})
       excelData.value = jsonData
     }
     reader.readAsArrayBuffer(file)
@@ -317,20 +353,47 @@ const downloadTemplate = () => {
   XLSX.writeFile(wb, '任务导入模板.xlsx')
 }
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   if (!canSubmit.value) return
 
-  const tasks = Array.from({ length: excelData.value.length || 20 }, (_, i) => ({
-    title: `批量任务${i + 1}`,
-    description: '批量创建的任务',
-    priority: 2,
-    due_date: form.value.due_date || null,
-    project_id: 1
-  }))
+  const fileName = form.value.file?.name?.replace(/\.[^/.]+$/, '') || '批量任务'
+  const groupCount = form.value.groupCount || 10
 
-  taskStore.batchCreateTasks(tasks, Number(form.value.requirement_id))
-  showToast('批量创建成功')
-  router.back()
+  // 过滤空行：排除完全为空或只有空单元格的行
+  const data = excelData.value.filter(row => {
+    if (!Array.isArray(row)) return true
+    return row.some(cell => cell !== null && cell !== undefined && cell !== '')
+  })
+
+  // 计算总组数
+  const totalGroups = Math.ceil(data.length / groupCount)
+
+  const tasks = []
+
+  for (let i = 0; i < totalGroups; i++) {
+    const groupData = data.slice(i * groupCount, (i + 1) * groupCount)
+
+    // 组装任务描述：每条数据一行，前面加序号
+    const description = groupData.map((row, index) => {
+      // 过滤空单元格，只保留有效数据
+      const rowData = row.filter(cell => cell !== null && cell !== undefined && cell !== '')
+      return `${index + 1}. ${rowData.join(' | ')}`
+    }).join('\n')
+
+    tasks.push({
+      title: `${fileName}-第${i + 1}组`,
+      description: description,
+      priority: form.value.priority,
+      due_date: form.value.due_date || null,
+      project_id: form.value.project_id,
+      requirement_id:form.value.requirement_id
+    })
+  }
+
+  //添加操作
+  await taskStore.batchCreateTasks({tasks})
+  showToast(`批量创建成功，共${tasks.length}个任务组`)
+  // router.back()
 }
 </script>
 
@@ -840,5 +903,75 @@ const handleSubmit = () => {
 .clear-btn svg {
   width: 14px;
   height: 14px;
+}
+
+/* 优先级选择样式 */
+.priority-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.priority-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.priority-header svg {
+  width: 18px;
+  height: 18px;
+  color: #667eea;
+}
+
+.priority-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.priority-option {
+  flex: 1;
+  min-width: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.priority-option input {
+  display: none;
+}
+
+.priority-option.active {
+  background: white;
+  border-color: #667eea;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+}
+
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.priority-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #666;
+}
+
+.priority-option.active .priority-label {
+  color: #333;
 }
 </style>

@@ -863,6 +863,8 @@ onMounted(async() => {
   font-size: 14px;
   color: #666;
   line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .empty-attachments {

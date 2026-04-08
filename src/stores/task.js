@@ -141,27 +141,14 @@ export const useTaskStore = defineStore('task', () => {
       })
   }
 
-  function batchCreateTasks(taskList, requirementId) {
-    const createdTasks = taskList.map(taskData => ({
-      id: Date.now() + Math.random(),
-      project_id: taskData.project_id,
-      requirement_id: requirementId,
-      title: taskData.title,
-      description: taskData.description || '',
-      owner_id: null,
-      creator_id: 1,
-      status: 0,
-      priority: taskData.priority || 2,
-      progress: 0,
-      start_date: null,
-      due_date: taskData.due_date || null,
-      completed_time: null,
-      create_time: new Date().toISOString(),
-      requirement_name: '',
-      owner_name: null
-    }))
-    mockTasks.push(...createdTasks)
-    return createdTasks
+  function batchCreateTasks(params) {
+
+    return taskApi.batchCreateTask(params)
+      .then(res => {
+        fetchTasks()
+        return res
+      })
+
   }
 
   function updateTaskStatus(taskId, status, extraData = {}) {
