@@ -44,25 +44,25 @@
       <div class="stats-grid">
         <div class="stat-item">
           <div class="stat-ring pending">
-            <span class="stat-num">5</span>
+            <span class="stat-num">{{ listStats.pending || 0 }}</span>
           </div>
           <span class="stat-label">待处理</span>
         </div>
         <div class="stat-item">
           <div class="stat-ring progress">
-            <span class="stat-num">3</span>
+            <span class="stat-num">{{ listStats.in_progress || 0 }}</span>
           </div>
           <span class="stat-label">进行中</span>
         </div>
         <div class="stat-item">
           <div class="stat-ring completed">
-            <span class="stat-num">12</span>
+            <span class="stat-num">{{ listStats.completed || 0 }}</span>
           </div>
           <span class="stat-label">已完成</span>
         </div>
         <div class="stat-item">
           <div class="stat-ring total">
-            <span class="stat-num">20</span>
+            <span class="stat-num">{{ listStats.total || 0 }}</span>
           </div>
           <span class="stat-label">总任务</span>
         </div>
@@ -176,24 +176,28 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { onMounted, ref ,computed} from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { useTaskStore } from '@/stores/task'
 import { useNotificationStore } from '@/stores/notification'
 import TabBar from '@/components/TabBar.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
+const taskStore = useTaskStore()
 const notificationStore = useNotificationStore()
 
 const unreadCount = computed(() => notificationStore.unreadCount)
-
+const listStats = computed(() => taskStore.listStats)
 const handleLogout = () => {
   userStore.logout()
   router.push('/')
 }
-
-notificationStore.fetchNotifications()
+onMounted(() => {
+  notificationStore.getUnreadCount();
+  taskStore.fetchListStats();
+})
 </script>
 
 <style scoped>

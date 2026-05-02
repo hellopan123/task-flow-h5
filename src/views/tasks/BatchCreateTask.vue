@@ -207,7 +207,7 @@
         </div>
       </div>
 
-      <button class="submit-btn" @click="handleSubmit" :disabled="!canSubmit">
+      <button class="submit-btn" @click="handleSubmit" :disabled="!canSubmit || isSubmitting">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2L2 7l10 5 10-5-10-5z"/>
           <path d="M2 17l10 5 10-5"/>
@@ -241,6 +241,7 @@ const requirementStore = useRequirementStore()
 const fileInput = ref(null)
 const requirementDropdownOpen = ref(false);
 const requirementSearch = ref(null);
+const isSubmitting = ref(false)
 
 // 需求选项列表
 const requirementOptions = ref([])
@@ -355,7 +356,7 @@ const downloadTemplate = () => {
 
 const handleSubmit = async () => {
   if (!canSubmit.value) return
-
+  isSubmitting.value = true
   const fileName = form.value.file?.name?.replace(/\.[^/.]+$/, '') || '批量任务'
   const groupCount = form.value.groupCount || 10
 
@@ -391,9 +392,23 @@ const handleSubmit = async () => {
   }
 
   //添加操作
-  await taskStore.batchCreateTasks({tasks})
-  showToast(`批量创建成功，共${tasks.length}个任务组`)
-  // router.back()
+  
+  try{
+    await taskStore.batchCreateTasks({tasks});
+    showToast(`批量创建成功，共${tasks.length}个任务组`);
+
+    // 延迟刷新页面，确保数据更新
+    setTimeout(() => {
+      isSubmitting.value = false
+      router.go(0)
+    }, 1000);
+
+  }catch(error){
+    console.error('批量创建任务失败:', error)
+    showToast('批量创建任务失败，请稍后重试')
+    return
+  }
+  
 }
 </script>
 

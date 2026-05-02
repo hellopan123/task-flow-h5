@@ -88,7 +88,7 @@
 
     <!-- 任务统计 -->
     <div class="task-stats">
-      <div class="stat-item" v-for="stat in stats" :key="stat.status" :style="{ '--accent': stat.color }">
+      <div class="stat-item" v-for="stat in listStats" :key="stat.status" :style="{ '--accent': stat.color }">
         <span class="stat-value">{{ stat.count }}</span>
         <span class="stat-label">{{ stat.label }}</span>
       </div>
@@ -144,6 +144,15 @@
         </svg>
         <p>暂无任务</p>
       </div>
+
+      <!-- 加载中提示 -->
+      <div class="loading-tip" v-if="loading">
+        <span>加载中...</span>
+      </div>
+      <!-- 没有更多提示 -->
+      <div class="no-more-tip" v-if="!hasMore && tasks.length > 0">
+        <span>没有更多了</span>
+      </div>
     </div>
 
     <!-- 创建任务 -->
@@ -192,7 +201,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted ,onUnmounted} from 'vue'
 import { useRoute } from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import TabBar from '@/components/TabBar.vue'
@@ -237,11 +246,26 @@ const currentTab = ref(route.query.type || 'all')
 const filterStatus = ref('')
 const filterPriority = ref('')
 const searchKeyword = ref('')
-const tasks = ref([])
+const tasks = computed(() => taskStore.tasks)
+const listStats = computed(() => {
+  const statsInfo = taskStore.listStats;
+  return [
+    { status: 1, label: '待处理', count: statsInfo.pending || 0, color: '#faad14' },
+    { status: 2, label: '进行中', count: statsInfo.in_progress || 0, color: '#1890ff' },
+    { status: 3, label: '已完成', count: statsInfo.completed || 0, color: '#52c41a' },
+    { status: 4, label: '已关闭', count: statsInfo.closed || 0, color: '#999' }
+  ];
+})
 const searchFocus = ref(false)
 const showCreateMenu = ref(false)
 const statusDropdownOpen = ref(false)
 const priorityDropdownOpen = ref(false)
+
+const page = ref(1);
+const limit = ref(20);
+const loading = ref(false);
+const hasMore = ref(true);
+
 
 const statusText = computed(() => {
   const map = { '': '全部状态', '1': '待处理', '2': '进行中', '3': '已完成', '4': '已关闭' }
@@ -268,19 +292,79 @@ const closeDropdowns = () => {
   priorityDropdownOpen.value = false
 }
 
+const fetchListStats = async () => {
+  showLoadingToast();
+  await taskStore.fetchListStats({ 
+    type: currentTab.value, 
+    status: filterStatus.value, 
+    priority:filterPriority.value, 
+    title:searchKeyword.value
+  })
+  closeToast();
+}
 
 // 获取任务列表
 const filteredTasks = async () => {
   showLoadingToast();
-  tasks.value =  await taskStore.fetchTasks({ type: currentTab.value, status: filterStatus.value, priority:filterPriority.value, title:searchKeyword.value})
+  await taskStore.fetchTasks({ 
+    page: 1, 
+    limit: limit.value, 
+    type: currentTab.value, 
+    status: filterStatus.value, 
+    priority:filterPriority.value, 
+    title:searchKeyword.value
+  })
   closeToast();
 }
 
+const loadMore = async() => {
+  if(!hasMore.value || loading.value){
+    return;
+  }
+  loading.value = true;
+  const nextPage = page.value + 1;
+  try{
+    const res = await taskStore.fetchTasksMore({ 
+      page: nextPage, 
+      limit: limit.value, 
+      type: currentTab.value, 
+      status: filterStatus.value, 
+      priority:filterPriority.value, 
+      title:searchKeyword.value
+    })
+    if (res && res.length > 0) {
+      page.value = nextPage
+      if (res.length < limit.value) {
+        hasMore.value = false
+      }
+    } else {
+      hasMore.value = false
+    }
+    closeToast();
+  }catch(e){
+
+  }finally{
+  loading.value = false;
+  }
+}
 
 // 切换tab
 const changeTab = (tab)=>{
   currentTab.value = tab;
+  page.value = 1;
+  hasMore.value = true;
   filteredTasks();
+  fetchListStats();
+}
+
+// 滚动检测处理加载更多
+const handleScroll = () =>{
+  const top = window.scrollY || document.documentElement.scrollTop;
+  const windowHeight = window.innerHeight || document.documentElement.clientHeight;
+  const height = document.documentElement.scrollHeight;
+  if(top + windowHeight >= height - 100){
+    loadMore();
+  }
 }
 
 // 改变状态
@@ -288,6 +372,7 @@ const changeStatus = (status) =>{
   filterStatus.value = status;
   statusDropdownOpen.value = false;
   filteredTasks();
+  fetchListStats();
 }
 
 // 改变优先级
@@ -295,6 +380,7 @@ const changePriority = (priority) =>{
   filterPriority.value = priority;
   priorityDropdownOpen.value = false;
   filteredTasks();
+  fetchListStats();
 }
 // 防抖函数
 const debounce = (fn, delay = 300) => {
@@ -307,11 +393,21 @@ const debounce = (fn, delay = 300) => {
 // 搜索操作
 const searchHandle = debounce(() => {
    filteredTasks();
+   fetchListStats();
 },500);
 
+// 初始化获取任务列表
 onMounted(() => {
   filteredTasks();
+  fetchListStats();
+  // 监听滚动事件
+  window.addEventListener('scroll', handleScroll);
 })
+// 组件卸载时移除滚动事件监听
+onUnmounted(()=>{
+  // 移除滚动事件监听
+  window.removeEventListener('scroll', handleScroll)
+});
 
 </script>
 

@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { notificationApi} from '@/api'
+import { showToast } from 'vant'
 
 export const useNotificationStore = defineStore('notification', () => {
   const notifications = ref([])
@@ -56,34 +58,74 @@ export const useNotificationStore = defineStore('notification', () => {
     }
   ]
 
-  function fetchNotifications() {
-    notifications.value = mockNotifications
-    unreadCount.value = mockNotifications.filter(n => n.is_read === 2).length
-    return mockNotifications
-  }
-
-  function markAsRead(id) {
-    const notification = notifications.value.find(n => n.id === id)
-    if (notification && notification.is_read === 2) {
-      notification.is_read = 1
-      notification.read_time = new Date().toISOString()
-      unreadCount.value = notifications.value.filter(n => n.is_read === 2).length
+  // 获取通知列表
+  async function fetchNotifications(params) {
+    try{
+      const res = await notificationApi.getList(params);
+      notifications.value = res.list
+      return notifications.value
+    }catch(e){
+      console.log('获取通知列表失败', e.message)
     }
   }
 
-  function markAllAsRead() {
-    notifications.value.forEach(n => {
-      n.is_read = 1
-      n.read_time = new Date().toISOString()
-    })
-    unreadCount.value = 0
+  // 加载更多通知列表
+  async function fetchNotificationsLoadMore(params) {
+    try{
+      const res = await notificationApi.getList(params);
+      if (res.list && res.list.length > 0) {
+        notifications.value = [...notifications.value, ...res.list]
+      }
+      return res.list || []
+    }catch(e){
+      console.log('获取通知列表失败', e.message)
+      return []
+    }
   }
 
+  // 标记通知为已读
+  async function markAsRead(id) {
+    try{
+      const res = await notificationApi.markRead({id});
+      const notification = notifications.value.find(n => n.id === id)
+      if (notification && notification.is_read === 2) {
+        notification.is_read = 1
+        notification.read_time = new Date().toISOString()
+      }
+    }catch(e){
+      showToast(e.message || '标记为已读失败');
+    }
+  }
+
+  // 标记所有通知为已读
+  async function markAllAsRead() {
+    try{
+      const res = await notificationApi.markAllRead({});
+      notifications.value.forEach(n => {
+        n.is_read = 1
+        n.read_time = new Date().toISOString()
+      })
+    }catch(e){
+      showToast(e.message || '标记为已读失败');
+    }
+  }
+
+  async function getUnreadCount() {
+    try{
+      const res = await notificationApi.unreadCount({});
+      unreadCount.value = res.count || 0
+      return unreadCount.value
+    }catch(e){
+      showToast(e.message || '获取未读通知数量失败');
+    }
+  }
   return {
     notifications,
     unreadCount,
     fetchNotifications,
+    fetchNotificationsLoadMore,
     markAsRead,
-    markAllAsRead
+    markAllAsRead,
+    getUnreadCount
   }
 })

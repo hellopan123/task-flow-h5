@@ -134,10 +134,10 @@
           <div class="req-progress">
             <div class="progress-info">
               <span>任务进度</span>
-              <span class="progress-text">{{ req.task_count }}/{{ req.task_count }}</span>
+              <span class="progress-text">{{ req.completed_task_count }}/{{ req.task_count }}</span>
             </div>
             <div class="progress-bar">
-              <div class="progress-fill" :style="{ width: req.progress + '%' }"></div>
+              <div class="progress-fill" :style="{ width: req.completed_task_count / req.task_count * 100 + '%' }"></div>
             </div>
           </div>
         </div>

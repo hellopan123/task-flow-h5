@@ -83,7 +83,8 @@ const features = [
 
 <style scoped>
 .landing-page {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
@@ -106,30 +107,30 @@ const features = [
 }
 
 .shape-1 {
-  width: 300px;
-  height: 300px;
+  width: 240px;
+  height: 240px;
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.15));
-  top: -80px;
-  right: -60px;
-  filter: blur(40px);
-}
-
-.shape-2 {
-  width: 250px;
-  height: 250px;
-  background: linear-gradient(135deg, rgba(79, 172, 254, 0.15), rgba(0, 242, 254, 0.15));
-  bottom: -40px;
-  left: -40px;
+  top: -60px;
+  right: -40px;
   filter: blur(35px);
 }
 
-.shape-3 {
-  width: 180px;
-  height: 180px;
-  background: linear-gradient(135deg, rgba(67, 233, 123, 0.12), rgba(56, 249, 215, 0.12));
-  top: 35%;
-  left: 10%;
+.shape-2 {
+  width: 200px;
+  height: 200px;
+  background: linear-gradient(135deg, rgba(79, 172, 254, 0.15), rgba(0, 242, 254, 0.15));
+  bottom: -30px;
+  left: -30px;
   filter: blur(30px);
+}
+
+.shape-3 {
+  width: 140px;
+  height: 140px;
+  background: linear-gradient(135deg, rgba(67, 233, 123, 0.12), rgba(56, 249, 215, 0.12));
+  top: 30%;
+  left: 10%;
+  filter: blur(25px);
 }
 
 .landing-content {
@@ -138,23 +139,24 @@ const features = [
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 24px;
+  padding: 40px 24px;
   position: relative;
   z-index: 1;
+  overflow-y: auto;
 }
 
 .hero-section {
   text-align: center;
-  margin-bottom: 48px;
+  margin-bottom: 32px;
 }
 
 .logo-container {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .logo-mark {
-  width: 90px;
-  height: 90px;
+  width: 70px;
+  height: 70px;
   margin: 0 auto;
   position: relative;
 }
@@ -162,10 +164,10 @@ const features = [
 .logo-mark::before {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: -6px;
   background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(79, 172, 254, 0.3));
-  border-radius: 28px;
-  filter: blur(15px);
+  border-radius: 24px;
+  filter: blur(12px);
   z-index: -1;
   animation: glow 3s ease-in-out infinite;
 }
@@ -179,64 +181,64 @@ const features = [
   width: 100%;
   height: 100%;
   background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
-  border-radius: 24px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 16px 32px rgba(102, 126, 234, 0.3);
 }
 
 .logo-inner svg {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   stroke: white;
 }
 
 .title {
-  font-size: 44px;
+  font-size: 36px;
   font-weight: 800;
   letter-spacing: -0.03em;
   background: linear-gradient(135deg, #1E293B 0%, #475569 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .tagline {
-  font-size: 16px;
+  font-size: 14px;
   background: linear-gradient(135deg, #667EEA, #F5576C);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   font-weight: 600;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .description {
-  font-size: 15px;
+  font-size: 13px;
   color: #64748B;
-  max-width: 300px;
+  max-width: 260px;
 }
 
 .features {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-bottom: 42px;
+  gap: 12px;
+  margin-bottom: 32px;
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
 }
 
 .feature-card {
   background: white;
-  border-radius: 18px;
-  padding: 18px;
+  border-radius: 14px;
+  padding: 14px;
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   animation: fadeInUp 0.5s ease-out forwards;
@@ -261,30 +263,33 @@ const features = [
 }
 
 .feature-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+.feature-icon span{
+  height: 20px;
+}
 
 .feature-icon :deep(svg) {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   stroke: white;
 }
 
 .feature-text h3 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   color: #1E293B;
 }
 
 .feature-text p {
-  font-size: 12px;
+  font-size: 11px;
   color: #94A3B8;
   line-height: 1.4;
 }
@@ -292,21 +297,21 @@ const features = [
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  max-width: 280px;
+  max-width: 260px;
 }
 
 .btn-primary, .btn-secondary {
-  padding: 16px 32px;
-  border-radius: 16px;
-  font-size: 15px;
+  padding: 14px 28px;
+  border-radius: 14px;
+  font-size: 14px;
   font-weight: 600;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-primary {
@@ -321,8 +326,8 @@ const features = [
 }
 
 .arrow-icon {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   transition: transform 0.3s;
 }
 
@@ -343,21 +348,21 @@ const features = [
 }
 
 .landing-footer {
-  padding: 24px;
+  padding: 16px;
   text-align: center;
   position: relative;
   z-index: 1;
 }
 
 .footer-line {
-  width: 60px;
+  width: 50px;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(0,0,0,0.1), transparent);
-  margin: 0 auto 16px;
+  margin: 0 auto 12px;
 }
 
 .landing-footer p {
-  font-size: 12px;
+  font-size: 11px;
   color: #94A3B8;
 }
 </style>

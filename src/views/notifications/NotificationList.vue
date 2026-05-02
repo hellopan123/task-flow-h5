@@ -13,7 +13,7 @@
         </svg>
       </button>
       <span class="navbar-title">消息通知</span>
-      <button class="read-all" @click="handleReadAll" v-if="unreadCount">
+      <button class="read-all" @click="handleReadAll" v-if="unreadCount > 0">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M5 13l4 4L19 7"/>
         </svg>
@@ -23,14 +23,14 @@
     </div>
 
     <div class="tab-switch">
-      <div class="tab-item" :class="{ active: currentTab === 'all' }" @click="currentTab = 'all'">全部</div>
-      <div class="tab-item" :class="{ active: currentTab === 'unread' }" @click="currentTab = 'unread'">未读</div>
-      <div class="tab-item" :class="{ active: currentTab === 'read' }" @click="currentTab = 'read'">已读</div>
+      <div class="tab-item" :class="{ active: currentTab === 'all' }" @click="changeTab('all')">全部</div>
+      <div class="tab-item" :class="{ active: currentTab === 'unread' }" @click="changeTab('unread')">未读</div>
+      <div class="tab-item" :class="{ active: currentTab === 'read' }" @click="changeTab('read')">已读</div>
     </div>
 
     <div class="notification-list">
       <div
-        v-for="item in filteredNotifications"
+        v-for="item in notifications"
         :key="item.id"
         class="notification-item"
         :class="{ unread: item.is_read === 2 }"
@@ -58,45 +58,118 @@
           <div class="notif-time">{{ item.create_time }}</div>
         </div>
       </div>
-      <div class="empty" v-if="!filteredNotifications.length">暂无通知</div>
+      <!-- 加载中提示 -->
+      <div class="loading-tip" v-if="loading">
+        <span>加载中...</span>
+      </div>
+      <!-- 没有更多提示 -->
+      <div class="no-more-tip" v-if="!hasMore && notifications.length > 0">
+        <span>没有更多了</span>
+      </div>
+      <div class="empty" v-if="!notifications.length">暂无通知</div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useNotificationStore } from '@/stores/notification'
+import { showLoadingToast, closeToast } from 'vant'
 
 const notificationStore = useNotificationStore()
 const currentTab = ref('all')
+const page = ref(1)
+const limit = ref(20)
+const loading = ref(false)
+const hasMore = ref(true)
 
 const notifications = computed(() => notificationStore.notifications)
-const unreadCount = computed(() => notificationStore.unreadCount)
+const unreadCount = ref(0)
 
-const filteredNotifications = computed(() => {
-  if (currentTab.value === 'unread') {
-    return notifications.value.filter(n => n.is_read === 2)
-  } else if (currentTab.value === 'read') {
-    return notifications.value.filter(n => n.is_read === 1)
+// 切换tab
+const changeTab = (tab) => {
+  page.value = 1
+  hasMore.value = true
+  showLoadingToast()
+  currentTab.value = tab
+  //获取数据列表
+  notificationStore.fetchNotifications({
+    is_read: tab === 'all' ? undefined : (tab === 'unread' ? 2 : 1),
+    page: page.value,
+    limit: limit.value,
+  }).then(
+    (res) => {
+      setTimeout(() => {
+        closeToast();
+      }, 200);
+    }
+  );
+}
+
+// 加载更多数据
+const loadMore = async () => {
+  if (loading.value || !hasMore.value) return
+
+  loading.value = true
+  const nextPage = page.value + 1
+
+  try {
+    const res = await notificationStore.fetchNotificationsLoadMore({
+      is_read: currentTab.value === 'all' ? undefined : (currentTab.value === 'unread' ? 2 : 1),
+      page: nextPage,
+      limit: limit.value,
+    })
+
+    if (res && res.length > 0) {
+      page.value = nextPage
+      if (res.length < limit.value) {
+        hasMore.value = false
+      }
+    } else {
+      hasMore.value = false
+    }
+  } catch (e) {
+    console.log('加载更多失败', e.message)
+  } finally {
+    loading.value = false
   }
-  return notifications.value
-})
+}
 
+// 滚动检测
+const handleScroll = () => {
+  const scrollTop = window.scrollY || document.documentElement.scrollTop
+  const windowHeight = window.innerHeight || document.documentElement.clientHeight
+  const documentHeight = document.documentElement.scrollHeight
+
+  if (scrollTop + windowHeight >= documentHeight - 100) {
+    loadMore()
+  }
+}
 const getIconClass = (type) => {
   const map = { 1: 'icon-bell', 2: 'icon-announce', 3: 'icon-team' }
   return map[type] || 'icon-bell'
 }
-
+// 点击通知项
 const handleRead = (item) => {
   notificationStore.markAsRead(item.id)
 }
 
+// 全部已读
 const handleReadAll = () => {
+  showLoadingToast();
   notificationStore.markAllAsRead()
+  closeToast();
 }
 
+// 初始化获取通知列表
 onMounted(() => {
   notificationStore.fetchNotifications()
+  unreadCount.value = notificationStore.getUnreadCount()
+  window.addEventListener('scroll', handleScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
 })
 </script>
 
@@ -305,6 +378,14 @@ onMounted(() => {
 .notif-time {
   font-size: 12px;
   color: #999;
+}
+
+.loading-tip,
+.no-more-tip {
+  text-align: center;
+  padding: 16px;
+  color: #999;
+  font-size: 13px;
 }
 
 .empty {

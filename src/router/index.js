@@ -39,6 +39,12 @@ const routes = [
     meta: { title: '项目详情', requiresAuth: true }
   },
   {
+    path: '/requirements',
+    name: 'RequirementsList',
+    component: () => import('@/views/requirements/RequirementList.vue'),
+    meta: { title: '需求列表', requiresAuth: true }
+  },
+  {
     path: '/projects/:id/requirements',
     name: 'Requirements',
     component: () => import('@/views/requirements/RequirementList.vue'),

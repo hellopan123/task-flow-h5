@@ -33,14 +33,24 @@
             </svg>
             当前密码
           </label>
-          <div class="input-wrapper" :class="{ focus: focusField === 'old' }">
+          <div class="input-wrapper" :class="{ focus: focusField === 'old', error: errors.oldPassword }">
             <input
               v-model="form.oldPassword"
-              type="password"
+              :type="showPassword.old ? 'text' : 'password'"
               placeholder="请输入当前密码"
-              @focus="focusField = 'old'"
+              @focus="focusField = 'old'; clearError('oldPassword')"
               @blur="focusField = ''"
             />
+            <button class="toggle-password" @click="showPassword.old = !showPassword.old" type="button">
+              <svg v-if="showPassword.old" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -52,14 +62,24 @@
             </svg>
             新密码
           </label>
-          <div class="input-wrapper" :class="{ focus: focusField === 'new' }">
+          <div class="input-wrapper" :class="{ focus: focusField === 'new', error: errors.newPassword }">
             <input
               v-model="form.newPassword"
-              type="password"
+              :type="showPassword.new ? 'text' : 'password'"
               placeholder="请输入新密码"
-              @focus="focusField = 'new'"
+              @focus="focusField = 'new'; clearError('newPassword')"
               @blur="focusField = ''"
             />
+            <button class="toggle-password" @click="showPassword.new = !showPassword.new" type="button">
+              <svg v-if="showPassword.new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -71,14 +91,24 @@
             </svg>
             确认新密码
           </label>
-          <div class="input-wrapper" :class="{ focus: focusField === 'confirm' }">
+          <div class="input-wrapper" :class="{ focus: focusField === 'confirm', error: errors.confirmPassword }">
             <input
               v-model="form.confirmPassword"
-              type="password"
+              :type="showPassword.confirm ? 'text' : 'password'"
               placeholder="请再次输入新密码"
-              @focus="focusField = 'confirm'"
+              @focus="focusField = 'confirm'; clearError('confirmPassword')"
               @blur="focusField = ''"
             />
+            <button class="toggle-password" @click="showPassword.confirm = !showPassword.confirm" type="button">
+              <svg v-if="showPassword.confirm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -96,6 +126,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { showToast } from 'vant'
+import { authApi } from '@/api/auth'
 
 const router = useRouter()
 
@@ -107,21 +139,77 @@ const form = ref({
   confirmPassword: ''
 })
 
-const handleSubmit = () => {
-  if (!form.value.oldPassword || !form.value.newPassword) {
-    alert('请填写完整信息')
+// 错误状态
+const errors = ref({
+  oldPassword: false,
+  newPassword: false,
+  confirmPassword: false
+})
+
+// 密码显示/隐藏状态
+const showPassword = ref({
+  old: false,
+  new: false,
+  confirm: false
+})
+
+const submitting = ref(false)
+
+// 清除错误
+const clearError = (field) => {
+  errors.value[field] = false
+}
+
+const handleSubmit = async () => {
+  // 重置错误状态
+  errors.value.oldPassword = !form.value.oldPassword
+  errors.value.newPassword = !form.value.newPassword
+  errors.value.confirmPassword = !form.value.confirmPassword
+
+  // 验证必填
+  if (!form.value.oldPassword) {
+    showToast('请输入当前密码')
     return
   }
-  if (form.value.newPassword !== form.value.confirmPassword) {
-    alert('两次密码输入不一致')
+  if (!form.value.newPassword) {
+    showToast('请输入新密码')
     return
   }
+  if (!form.value.confirmPassword) {
+    showToast('请再次输入新密码')
+    return
+  }
+
+  // 验证新密码长度
   if (form.value.newPassword.length < 6) {
-    alert('密码长度不能少于6位')
+    errors.value.newPassword = true
+    showToast('密码长度不能少于6位')
     return
   }
-  alert('密码修改成功')
-  router.back()
+
+  // 验证两次密码一致
+  if (form.value.newPassword !== form.value.confirmPassword) {
+    errors.value.confirmPassword = true
+    showToast('两次密码输入不一致')
+    return
+  }
+
+  if (submitting.value) return
+  submitting.value = true
+
+  try {
+    await authApi.changePassword({
+      oldPassword: form.value.oldPassword,
+      newPassword: form.value.newPassword
+    })
+    showToast('密码修改成功')
+    router.back()
+  } catch (error) {
+    console.log('修改密码失败:', error)
+    showToast(error.message || '修改密码失败')
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -265,7 +353,7 @@ const handleSubmit = () => {
 
 .input-wrapper input {
   width: 100%;
-  padding: 14px 16px;
+  padding: 14px 40px 14px 16px;
   border: 1px solid #e8e8e8;
   border-radius: 12px;
   font-size: 14px;
@@ -273,11 +361,44 @@ const handleSubmit = () => {
   transition: all 0.3s;
 }
 
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle-password svg {
+  width: 20px;
+  height: 20px;
+}
+
+.toggle-password:hover {
+  color: #666;
+}
+
 .input-wrapper input:focus {
   border-color: #667eea;
   outline: none;
   background: white;
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.input-wrapper.error input {
+  border-color: #ee4444;
+  background: #fff5f5;
+}
+
+.input-wrapper.error input:focus {
+  box-shadow: 0 0 0 3px rgba(238, 68, 68, 0.1);
 }
 
 .submit-btn {

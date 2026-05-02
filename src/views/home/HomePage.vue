@@ -22,130 +22,137 @@
       </div>
     </div>
 
-    <!-- 日期显示 -->
-    <div class="date-section">
-      <div class="date-display">
-        <span class="date-day">{{ currentDay }}</span>
-        <div class="date-info">
-          <span class="date-week">{{ currentWeek }}</span>
-          <span class="date-year">{{ currentYear }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 任务统计卡片 -->
-    <div class="stats-card">
-      <div class="stats-header">
-        <h2 class="stats-title">任务概览</h2>
-        <span class="stats-period">本周</span>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-item" v-for="(stat, index) in taskStatsList" :key="index">
-          <div class="stat-icon" :style="{ background: stat.bgColor }">
-            <span v-html="stat.icon"></span>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">{{ stat.value }}</span>
-            <span class="stat-label">{{ stat.label }}</span>
+    <!-- 主要内容区域 -->
+    <div class="page-content">
+      <!-- 日期显示 -->
+      <div class="date-section">
+        <div class="date-display">
+          <span class="date-day">{{ currentDay }}</span>
+          <div class="date-info">
+            <span class="date-week">{{ currentWeek }}</span>
+            <span class="date-year">{{ currentYear }}</span>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- 快捷操作 -->
-    <div class="quick-actions">
-      <div class="action-item" @click="$router.push('/tasks/create')">
-        <div class="action-icon add">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
+      <!-- 任务统计卡片 -->
+      <div class="stats-card">
+        <div class="stats-header">
+          <h2 class="stats-title">任务概览</h2>
+          <span class="stats-period">本周</span>
         </div>
-        <span>创建任务</span>
-      </div>
-      <div class="action-item" @click="$router.push('/tasks/batch-create')">
-        <div class="action-icon batch">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-            <path d="M17 8l-5-5-5 5"/>
-            <path d="M12 3v12"/>
-          </svg>
-        </div>
-        <span>批量导入</span>
-      </div>
-      <div class="action-item" @click="$router.push('/projects')">
-        <div class="action-icon project">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 7V17C3 18.1046 3.89543 19 5 19H19C20.1046 19 21 18.1046 21 17V9C21 7.89543 20.1046 7 19 7H13L11 5H5C3.89543 5 3 5.89543 3 7Z"/>
-          </svg>
-        </div>
-        <span>项目管理</span>
-      </div>
-      <div class="action-item" @click="$router.push('/employees')">
-        <div class="action-icon team">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
-          </svg>
-        </div>
-        <span>团队成员</span>
-      </div>
-    </div>
-
-    <!-- 指派给我的任务 -->
-    <div class="tasks-section">
-      <div class="section-header">
-        <h2 class="section-title">待办任务</h2>
-        <button class="see-all-btn" @click="$router.push('/tasks?type=assigned')">
-          查看全部
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="task-list" v-if="assignedTasks.length">
-        <div
-          v-for="task in assignedTasks"
-          :key="task.id"
-          class="task-card"
-          @click="$router.push(`/tasks/${task.id}`)"
-        >
-          <div class="task-priority-bar" :class="`priority-${task.priority}`"></div>
-          <div class="task-content">
-            <div class="task-header">
-              <span class="task-title">{{ task.title }}</span>
-              <span class="priority-tag" :class="`priority-${task.priority}`">
-                {{ getPriorityText(task.priority) }}
-              </span>
+        <div class="stats-grid">
+          <div class="stat-item" v-for="(stat, index) in taskStatsList" :key="index">
+            <div class="stat-icon" :style="{ background: stat.bgColor }">
+              <span v-html="stat.icon"></span>
             </div>
-            <div class="task-meta">
-              <div class="meta-item">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15"/>
-                </svg>
-                <span>{{ task.requirement_name }}</span>
-              </div>
-              <div class="meta-item deadline" :class="{ overdue: isOverdue(task.due_date) }" v-if="task.due_date">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M12 6v6l4 2"/>
-                </svg>
-                <span>{{ task.due_date }}</span>
-              </div>
+            <div class="stat-content">
+              <span class="stat-value">{{ stat.value }}</span>
+              <span class="stat-label">{{ stat.label }}</span>
             </div>
           </div>
-          <div class="task-arrow">
+        </div>
+      </div>
+
+      <!-- 快捷操作 -->
+      <div class="quick-actions">
+        <div class="action-item" @click="$router.push('/tasks/create')">
+          <div class="action-icon add">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </div>
+          <span>创建任务</span>
+        </div>
+        <div class="action-item" @click="$router.push('/tasks/batch-create')">
+          <div class="action-icon batch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <path d="M17 8l-5-5-5 5"/>
+              <path d="M12 3v12"/>
+            </svg>
+          </div>
+          <span>批量导入</span>
+        </div>
+        <div class="action-item" @click="$router.push('/requirements')">
+          <div class="action-icon project">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+              <polyline points="14,2 14,8 20,8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10,9 9,9 8,9"/>
+            </svg>
+          </div>
+          <span>需求列表</span>
+        </div>
+        <div class="action-item" @click="$router.push('/employees')">
+          <div class="action-icon team">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+            </svg>
+          </div>
+          <span>团队成员</span>
+        </div>
+      </div>
+
+      <!-- 指派给我的任务 -->
+      <div class="tasks-section">
+        <div class="section-header">
+          <h2 class="section-title">待办任务</h2>
+          <button class="see-all-btn" @click="$router.push('/tasks?type=assigned')">
+            查看全部
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 18l6-6-6-6"/>
             </svg>
+          </button>
+        </div>
+
+        <div class="task-list" v-if="assignedTasks.length">
+          <div
+            v-for="task in assignedTasks"
+            :key="task.id"
+            class="task-card"
+            @click="$router.push(`/tasks/${task.id}`)"
+          >
+            <div class="task-priority-bar" :class="`priority-${task.priority}`"></div>
+            <div class="task-content">
+              <div class="task-header">
+                <span class="task-title">{{ task.title }}</span>
+                <span class="priority-tag" :class="`priority-${task.priority}`">
+                  {{ getPriorityText(task.priority) }}
+                </span>
+              </div>
+              <div class="task-meta">
+                <div class="meta-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15"/>
+                  </svg>
+                  <span>{{ task.requirement_name }}</span>
+                </div>
+                <div class="meta-item deadline" :class="{ overdue: isOverdue(task.due_date) }" v-if="task.due_date">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                  </svg>
+                  <span>{{ task.due_date }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="task-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="empty-state" v-else>
-        <div class="empty-icon">✓</div>
-        <p>暂无待办任务</p>
+        <div class="empty-state" v-else>
+          <div class="empty-icon">✓</div>
+          <p>暂无待办任务</p>
+        </div>
       </div>
     </div>
 
@@ -234,11 +241,19 @@ onMounted(() => {
 </script>
 
 <style scoped>
+* {
+  box-sizing: border-box;
+}
+
 .page-container {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
-  padding-bottom: 80px;
   color: #1E293B;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .navbar {
@@ -321,6 +336,12 @@ onMounted(() => {
   border-radius: 50%;
 }
 
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .date-section {
   display: flex;
   justify-content: space-between;
@@ -336,11 +357,12 @@ onMounted(() => {
 }
 
 .date-day {
-  font-size: 44px;
+  font-size: 40px;
   font-weight: 800;
   background: linear-gradient(135deg, #1E293B, #64748B);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  line-height: 1;
 }
 
 .date-info {
@@ -426,20 +448,21 @@ onMounted(() => {
 
 .quick-actions {
   display: flex;
-  gap: 10px;
-  padding: 0 20px;
+  gap: 8px;
+  padding: 0 16px;
   margin-bottom: 20px;
 }
 
 .action-item {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 16px 6px;
+  gap: 8px;
+  padding: 14px 4px;
   background: white;
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
   transition: all 0.3s;
   cursor: pointer;
@@ -535,6 +558,7 @@ onMounted(() => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
   transition: all 0.3s;
   cursor: pointer;
+  overflow: hidden;
 }
 
 .task-card:hover {
@@ -588,15 +612,17 @@ onMounted(() => {
 
 .task-meta {
   display: flex;
-  gap: 16px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 .meta-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 11px;
   color: #94A3B8;
+  white-space: nowrap;
 }
 
 .meta-item svg {

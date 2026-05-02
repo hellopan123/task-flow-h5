@@ -13,7 +13,7 @@
         </svg>
       </button>
       <span class="navbar-title">需求列表</span>
-      <button class="add-btn" @click="showCreateDialog = true">
+      <button class="add-btn" v-if="projectId" @click="showCreateDialog = true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 5v14M5 12h14"/>
         </svg>
@@ -109,10 +109,10 @@
         <div class="req-progress">
           <div class="progress-info">
             <span>任务进度</span>
-            <span class="progress-text">{{ req.task_count }}/{{ req.task_count }}</span>
+            <span class="progress-text">{{ req.completed_task_count }}/{{ req.task_count }}</span>
           </div>
           <div class="progress-bar">
-            <div class="progress-fill" :style="{ width: req.progress + '%' }"></div>
+            <div class="progress-fill" :style="{ width: req.task_count > 0 ? req.completed_task_count / req.task_count * 100 + '%' : '0%' }"></div>
           </div>
         </div>
       </div>
@@ -226,7 +226,12 @@ const debounce = (fn, delay = 300) => {
 }
 // 搜索
 const handleSearch = debounce(async () => {
-  requirements.value = await requirementStore.fetchRequirementsByProject(projectId, { requirement_name: searchKeyword.value, status: filterStatus.value })
+  const params = { requirement_name: searchKeyword.value, status: filterStatus.value }
+  if (projectId) {
+    requirements.value = await requirementStore.fetchRequirementsByProject(projectId, params)
+  } else {
+    requirements.value = await requirementStore.fetchRequirements(params)
+  }
 }, 500)
 
 
@@ -288,6 +293,12 @@ const handleCreateRequirement = async () => {
     return
   }
 
+  // 如果没有项目ID，不允许创建
+  if (!projectId) {
+    showToast('请先选择项目')
+    return
+  }
+
   submitting.value = true
   try {
     showLoadingToast({ message: '创建中...', forbidClick: true })
@@ -303,7 +314,7 @@ const handleCreateRequirement = async () => {
     showCreateDialog.value = false
     newRequirement.value = { name: '', priority: 2, start_date: '', end_date: '', description: '' }
     // 刷新列表
-    requirements.value = await requirementStore.fetchRequirementsByProject(projectId,{})
+    requirements.value = await requirementStore.fetchRequirementsByProject(projectId, {})
   } catch (err) {
     showFailToast(err.message || '创建失败')
   } finally {
@@ -312,7 +323,11 @@ const handleCreateRequirement = async () => {
 }
 
 onMounted(async () => {
-  requirements.value = await requirementStore.fetchRequirementsByProject(projectId,{})
+  if (projectId) {
+    requirements.value = await requirementStore.fetchRequirementsByProject(projectId, {})
+  } else {
+    requirements.value = await requirementStore.fetchRequirements({})
+  }
 })
 </script>
 
@@ -369,6 +384,7 @@ onMounted(async () => {
 
 .back-btn {
   width: 36px;
+  min-width: 36px;
   height: 36px;
   display: flex;
   align-items: center;
@@ -384,14 +400,19 @@ onMounted(async () => {
 }
 
 .navbar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 18px;
   font-weight: 600;
   color: white;
 }
 
 .add-btn {
+  min-width: 60px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   color: white;
   font-size: 14px;

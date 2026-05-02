@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { taskApi } from '@/api'
+import { taskApi,uploadApi } from '@/api'
 
 export const useTaskStore = defineStore('task', () => {
   const tasks = ref([])
   const taskStat = ref({});
+  const listStats = ref({});
   const currentTask = ref(null)
   const loading = ref(false)
 
@@ -102,12 +103,57 @@ export const useTaskStore = defineStore('task', () => {
     }
   ]
 
+  // 上传文件
+  async function uploadAttachment(task_id,file) {
+    console.log('----上传文件----',file);
+    return await taskApi.uploadAttachment({task_id:task_id,file})
+  }
+
+  // 删除文件
+  async function deleteAttachment(params) {
+    console.log('----删除文件----',params);
+    return await taskApi.deleteAttachment(params)
+  }
+
   // 获取任务列表
   function fetchTasks(params) {
     loading.value = true
-    return taskApi.getList({ page: 1, limit: 100 ,...params})
+    return taskApi.getList(params)
       .then(data => {
         tasks.value = data?.list || data || []
+        return tasks.value
+      })
+      .catch(err => {
+        console.error('获取需求列表失败:', err)
+        return []
+      })
+      .finally(() => {
+        loading.value = false
+      })
+  }
+
+  function fetchListStats(params) {
+    loading.value = true
+    return taskApi.getListStats(params)
+      .then(data => {
+        listStats.value = data || {}
+        return listStats.value
+      })
+      .catch(err => {
+        console.error('获取任务列表指标失败:', err)
+        return {}
+      })
+      .finally(() => {
+        loading.value = false
+      })
+  }
+
+
+  function fetchTasksMore(params) {
+    loading.value = true
+    return taskApi.getList(params)
+      .then(data => {
+        tasks.value = [...tasks.value, ...(data?.list || data || [])]
         return tasks.value
       })
       .catch(err => {
@@ -142,16 +188,21 @@ export const useTaskStore = defineStore('task', () => {
   }
 
   function batchCreateTasks(params) {
-
     return taskApi.batchCreateTask(params)
       .then(res => {
         fetchTasks()
         return res
       })
-
   }
 
-  function updateTaskStatus(taskId, status, extraData = {}) {
+  async function updateTaskStatus(taskId, status, extraData = {}) {
+    await taskApi.updateTaskStatus({status,status,id:taskId,...extraData}).then(
+      res => {
+        console.log('更新任务状态:', res)
+      }
+    );
+    
+    // 更新本地数据
     const task = mockTasks.find(t => t.id === taskId)
     if (task) {
       task.status = status
@@ -210,12 +261,17 @@ export const useTaskStore = defineStore('task', () => {
     tasks,
     currentTask,
     taskStat,
+    listStats,
     fetchTasks,
     getTaskById,
     createTask,
     batchCreateTasks,
     updateTaskStatus,
     getStatsByOwnerId,
-    updateTaskOwner
+    updateTaskOwner,
+    uploadAttachment,
+    deleteAttachment,
+    fetchTasksMore,
+    fetchListStats
   }
 })

@@ -136,10 +136,26 @@
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
           </svg>
           <span>附件</span>
-          <span class="count">0</span>
-          <button class="add-btn">上传</button>
+          <span class="count">{{ task.attachments?.length || 0 }}</span>
         </div>
-        <div class="empty-attachments">
+        <!-- 附件图片展示 -->
+        <div class="attachment-grid" v-if="task.attachments?.length > 0">
+          <div
+            class="attachment-item"
+            v-for="(att, index) in task.attachments"
+            :key="index"
+            @click="openAttachmentPreview(att.file_url, index)"
+          >
+            <img :src="att.file_url" class="attachment-img" />
+            <div class="attachment-overlay">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="zoom-icon">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="empty-attachments" v-else>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
           </svg>
@@ -176,7 +192,7 @@
           </svg>
           指派
         </button>
-        <button class="btn primary" @click="handleStart" v-if="showStartBtn">
+        <button class="btn primary" @click="handleStart" v-if="showStartBtn" :disabled="isStartBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="5,3 19,12 5,21"/>
           </svg>
@@ -189,7 +205,7 @@
           </svg>
           完成
         </button>
-        <button class="btn" @click="handleClose" v-if="showCloseBtn">
+        <button class="btn" @click="handleClose" v-if="showCloseBtn" :disabled="isClosing">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/>
             <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
@@ -277,32 +293,32 @@
                 <circle cx="8.5" cy="8.5" r="1.5"/>
                 <polyline points="21,15 16,10 5,21"/>
               </svg>
-              任务完整截图 <span class="required">*</span>
+              上传图片
+              <span class="required">*</span>
             </label>
-            <div class="upload-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21,15 16,10 5,21"/>
-              </svg>
-              <span>点击上传截图</span>
-            </div>
-          </div>
-          <div class="form-item">
-            <label>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
-                <polyline points="14,2 14,8 20,8"/>
-              </svg>
-              资料文件
-            </label>
-            <div class="upload-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                <polyline points="17,8 12,3 7,8"/>
-                <line x1="12" y1="3" x2="12" y2="15"/>
-              </svg>
-              <span>点击上传文件</span>
+            <div class="image-upload-area">
+              <div class="image-box" v-for="(img, index) in uploadedImages" :key="index" @click="previewImage(index)">
+                <img :src="img.file_url" class="preview-img" />
+                <div class="img-overlay">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="zoom-icon">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                  </svg>
+                </div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="delete-btn" @click.stop="removeImage(index)">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </div>
+              <div class="upload-box" @click="triggerDataUpload" v-if="uploadedImages.length < 9">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                  <polyline points="17,8 12,3 7,8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>点击上传图片</span>
+              </div>
+              <input ref="completeDataFile" type="file" multiple accept=".jpg,.jpeg,.gif,.png,.webp" @change="handleFileChange" hidden />
             </div>
           </div>
           <div class="form-item">
@@ -312,23 +328,34 @@
               </svg>
               备注信息
             </label>
-            <textarea class="form-textarea" rows="3" placeholder="请输入备注"></textarea>
+            <textarea class="form-textarea" rows="3" placeholder="请输入备注" v-model="completeRemark"></textarea>
           </div>
         </div>
+
         <div class="dialog-footer">
-          <button class="cancel-btn" @click="showCompleteDialog = false">取消</button>
-          <button class="confirm-btn" @click="handleComplete">确认完成</button>
+          <button class="cancel-btn" @click="showCompleteDialog = false" :disabled="isCompleting">取消</button>
+          <button class="confirm-btn" @click="handleComplete" :disabled="isCompleting">确认完成</button>
         </div>
       </div>
+     
     </div>
-
+    <!-- 图片预览弹窗 -->
+    <div class="preview-modal" v-if="showPreview" @click="closePreview">
+      <button class="preview-close" @click="closePreview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <img :src="previewUrl" class="preview-full-image" />
+    </div>
 
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute ,useRouter} from 'vue-router'
 import { useTaskStore } from '@/stores/task'
 import { useUserStore } from '@/stores/user'
 import { useEmployeeStore } from '@/stores/employee'
@@ -336,6 +363,7 @@ import TabBar from '@/components/TabBar.vue'
 import { showToast, showSuccessToast } from 'vant'
 
 const route = useRoute()
+const router = useRouter();
 const taskStore = useTaskStore()
 const userStore = useUserStore()
 const employeeStore = useEmployeeStore()
@@ -344,11 +372,99 @@ const task = ref(null)
 const showAssignDialog = ref(false)
 const showCompleteDialog = ref(false)
 
-// 员工列表相关
+//完成任务上传图片
+const completeDataFile = ref(null)
+const uploadedImages = ref([])
+const showPreview = ref(false)
+const previewUrl = ref('')
+const completeRemark = ref('')
+const isCompleting = ref(false)
+const isClosing = ref(false)
+const isStartBtn = ref(false)
+
+// 文件上传
+const triggerDataUpload = () => completeDataFile.value.click()
+
+// 处理图片选择
+const handleFileChange = async (e) => {
+  const files = Array.from(e.target.files)
+  if (files.length === 0) return
+
+  // 显示上传中提示
+  showToast('上传中...')
+
+  try {
+    // 并行上传所有文件
+    const uploadPromises = files.map(async (file) => {
+      if (!file.type.startsWith('image/')) return null
+
+      const result = await taskStore.uploadAttachment(task.value.id,file)
+
+      // 假设返回结果包含 url 字段
+      return result
+    })
+
+    const results = await Promise.all(uploadPromises)
+
+    // 过滤掉无效结果并添加到数组
+    results.forEach(img => {
+      if (img) {
+        uploadedImages.value.push(img)
+      }
+    })
+
+    if (results.filter(r => r).length > 0) {
+      showToast(`上传成功 ${results.filter(r => r).length} 张`)
+    }
+  } catch (error) {
+    console.error('上传失败:', error)
+    showToast('上传失败，请重试')
+  }
+
+  // 清空input，允许重复选择相同文件
+  e.target.value = ''
+}
+
+// 删除图片
+const removeImage = async(index) => {
+  const img = uploadedImages.value[index]
+  if (img) {
+    // 请求接口删除记录
+    await taskStore.deleteAttachment({id:img.id}).then(res => {
+      if (res.success) {
+        showToast('删除成功')
+        URL.revokeObjectURL(img.url)
+        uploadedImages.value.splice(index, 1)
+      }
+    })
+  }
+}
+
+// 预览图片
+const previewImage = (index) => {
+  console.log('预览图片:', index)
+  previewUrl.value = uploadedImages.value[index].file_url
+  showPreview.value = true
+}
+
+// 关闭预览
+const closePreview = () => {
+  showPreview.value = false
+}
+
+// 打开附件预览
+const openAttachmentPreview = (url, _index) => {
+  previewUrl.value = url
+  showPreview.value = true
+}
+
+
+//// 员工列表相关
 const employeeOptions = ref([])
 const employeeDropdownOpen = ref(false)
 const employeeSearch = ref('')
 const selectedEmployeeId = ref(null)
+
 
 // 获取员工列表
 const fetchEmployees = async () => {
@@ -450,7 +566,7 @@ const handleAssign = async () => {
       task.value = data
     })
   } catch (error) {
-    showToast('指派失败')
+    showToast('指派失败：'+error.message)
   }
 }
 
@@ -487,20 +603,75 @@ const getStatusText = (status) => {
   return map[status] || '待处理'
 }
 
-const handleStart = () => {
-  task.value.status = 2
-  taskStore.updateTaskStatus(task.value.id, 2)
+// 开始任务
+const handleStart = async () => {
+  
+  // 防重复提交
+  if (isStartBtn.value) return
+  isStartBtn.value = true
+
+  try {
+    await taskStore.updateTaskStatus(task.value.id, 2)
+    task.value.status = 2
+  } catch (error) {
+    showToast(error.message)
+  } finally {
+    setTimeout(() => {
+      isStartBtn.value = false
+    }, 500);
+  } 
 }
 
-const handleComplete = () => {
-  task.value.status = 3
-  taskStore.updateTaskStatus(task.value.id, 3)
-  showCompleteDialog.value = false
+// 完成任务
+const handleComplete = async () => {
+  // 防重复提交
+  if (isCompleting.value) return
+  if (uploadedImages.value.length === 0) {
+    showToast('请至少上传一张图片')
+    return
+  }
+  isCompleting.value = true
+  try {
+
+    // 调用更新接口，传递状态、备注和图片信息
+    await taskStore.updateTaskStatus(task.value.id, 3, {
+      remark: completeRemark.value,
+    })
+
+    // 更新本地状态
+    task.value.status = 3
+    showCompleteDialog.value = false
+    showToast('任务已完成')
+
+    // 刷新当前页面数据
+    router.go(0);
+
+  } catch (error) {
+    console.log(error.message)
+    showToast(error.message)
+  } finally {
+    isCompleting.value = false
+  }
 }
 
-const handleClose = () => {
-  task.value.status = 4
-  taskStore.updateTaskStatus(task.value.id, 4)
+const handleClose = async () => {
+  // 防重复提交
+  if (isClosing.value) return
+
+  isClosing.value = true
+
+  try {
+    const res = await taskStore.updateTaskStatus(task.value.id, 4)
+    if (res.success) {
+      task.value.status = 4
+      showToast('任务已关闭')
+    }
+  } catch (error) {
+    console.log(error.message)
+    showToast(error.message)
+  } finally {
+    isClosing.value = false
+  }
 }
 
 onMounted(async() => {
@@ -881,6 +1052,48 @@ onMounted(async() => {
   margin-bottom: 8px;
 }
 
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.attachment-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.attachment-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.attachment-item:hover .attachment-overlay {
+  opacity: 1;
+}
+
+.attachment-overlay .zoom-icon {
+  width: 24px;
+  height: 24px;
+  color: white;
+}
+
 .comment-input {
   display: flex;
   align-items: center;
@@ -944,6 +1157,12 @@ onMounted(async() => {
   gap: 8px;
   border: none;
   cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn svg {
@@ -989,7 +1208,7 @@ onMounted(async() => {
 .dialog-content {
   background: white;
   width: 100%;
-  height: 500px;
+  height: 650px;
   border-radius: 20px 20px 0 0;
   animation: slideUp 0.3s ease;
 }
@@ -1031,7 +1250,7 @@ onMounted(async() => {
 .dialog-body {
   padding: 20px 20px 0px 20px;
   max-height: 60vh;
-  overflow-y: auto;
+  /* overflow-y: auto; */
 }
 
 
@@ -1080,6 +1299,111 @@ onMounted(async() => {
   color: #667eea;
 }
 
+.image-upload-area {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.image-box {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.img-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.image-box:hover .img-overlay {
+  opacity: 1;
+}
+
+.zoom-icon {
+  width: 24px;
+  height: 24px;
+  color: white;
+}
+
+.delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+
+.image-box:hover .delete-btn {
+  opacity: 1;
+}
+
+.delete-btn:hover {
+  background: #ff4d4f;
+}
+
+.preview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 40px;
+}
+
+.preview-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+}
+
+.preview-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.preview-close svg {
+  width: 100%;
+  height: 100%;
+}
+
+.preview-full-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
 .form-textarea {
   width: 100%;
   padding: 14px;
@@ -1114,6 +1438,12 @@ onMounted(async() => {
   font-weight: 500;
   cursor: pointer;
   border: none;
+  transition: all 0.3s;
+}
+
+.cancel-btn:disabled, .confirm-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .cancel-btn {

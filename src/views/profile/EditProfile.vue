@@ -82,6 +82,8 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { authApi } from '@/api/auth'
+import {showToast} from 'vant'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -93,10 +95,37 @@ const form = ref({
   position: userStore.userInfo?.position || ''
 })
 
-const handleSave = () => {
-  userStore.setUserInfo({ ...userStore.userInfo, ...form.value })
-  alert('保存成功')
-  router.back()
+const saving = ref(false)
+
+const handleSave = async () => {
+  
+  //增加验证邮箱格式
+  if (form.value.email) {
+    // 验证邮箱格式
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(form.value.email)) {
+      showToast('请输入正确的邮箱格式')
+      return
+    }
+  }
+  if (saving.value) return
+  saving.value = true
+  try {
+    await authApi.updateProfile({
+      nickname: form.value.nickname,
+      phone: form.value.phone,
+      email: form.value.email,
+      position: form.value.position
+    })
+    userStore.setUserInfo({ ...userStore.userInfo, ...form.value })
+    showToast('保存成功')
+    router.back()
+  } catch (error) {
+    console.log('99999',error);
+    showToast(error.message)
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 

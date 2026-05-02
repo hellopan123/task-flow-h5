@@ -1,4 +1,5 @@
 import { request } from '@/utils/request'
+import { get } from 'vant/lib/utils'
 
 export const taskApi = {
   // 获取用户任务统计
@@ -11,6 +12,19 @@ export const taskApi = {
   createTask: (params) => request.post('/task/create', params),
   // 更新负责人
   updateTaskOwner:(params) => request.post('/task/assign',params),
+  // 更新任务状态
+  updateTaskStatus:(params) => request.post('/task/update_status',params),
   // 批量添加
   batchCreateTask:(params) => request.post('/task/batch',params),
+  // 上传附件
+  uploadAttachment:(params) => request.post('/task/attachment/upload',params,{headers:{'Content-Type':'multipart/form-data'}}),
+  // 删除附件
+  deleteAttachment:(params) => request.post('/task/attachment/delete',params),
+  // 获取附件列表
+  getAttachmentList:(params) => request.post('/task/attachments',params),
+
+  //  获取任务指标
+  getListStats: (params) => request.get('/task/list_stats', params),
+
+
 }

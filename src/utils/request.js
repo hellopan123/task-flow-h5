@@ -65,7 +65,7 @@ async function requestInterceptor(config) {
     ),
   }
 
-  if (!config.url?.includes('/common/captcha') && !config.url?.includes('/auth/login')) {
+  if (!config.url?.includes('/common/') && !config.url?.includes('/auth/login')) {
     config.headers.timestamp = headerData.timestamp
     config.headers.nonce = headerData.nonce
     config.headers.sign = signature
