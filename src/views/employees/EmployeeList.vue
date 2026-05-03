@@ -17,7 +17,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 5v14M5 12h14"/>
         </svg>
-        添加
       </button>
     </div>
 
@@ -285,7 +284,7 @@ onMounted(async () => {
   position: relative;
   z-index: 10;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 50px 16px 20px;
+  padding: 20px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -314,20 +313,19 @@ onMounted(async () => {
 }
 
 .add-btn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: white;
-  font-size: 14px;
-  font-weight: 500;
+  justify-content: center;
   background: rgba(255, 255, 255, 0.2);
-  padding: 8px 14px;
-  border-radius: 20px;
+  border-radius: 10px;
+  color: white;
 }
 
 .add-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .search-container {

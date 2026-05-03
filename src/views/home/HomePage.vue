@@ -102,7 +102,7 @@
       <div class="tasks-section">
         <div class="section-header">
           <h2 class="section-title">待办任务</h2>
-          <button class="see-all-btn" @click="$router.push('/tasks?type=assigned')">
+          <button class="see-all-btn" @click="$router.push('/tasks?type=2')">
             查看全部
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 18l6-6-6-6"/>
@@ -110,7 +110,7 @@
           </button>
         </div>
 
-        <div class="task-list" v-if="assignedTasks.length">
+        <div class="task-list" v-if="assignedTasks.length > 0">
           <div
             v-for="task in assignedTasks"
             :key="task.id"
@@ -179,10 +179,7 @@ const currentDay = ref('')
 const currentWeek = ref('')
 const currentYear = ref('')
 
-const assignedTasks = computed(async () => {
-  const tasks = await taskStore.fetchTasks({ type: '1' })
-  return tasks.slice(0, 4)
-})
+const assignedTasks = ref([]);
 
 const taskStatsList = computed(() => [
   {
@@ -221,7 +218,7 @@ const isOverdue = (date) => {
   return new Date(date) < new Date()
 }
 
-onMounted(() => {
+onMounted(async () => {
   const now = new Date()
   currentDay.value = now.getDate()
   const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -235,8 +232,10 @@ onMounted(() => {
       phone: '13888888888'
     })
   }
+  notificationStore.fetchNotifications();
 
-  notificationStore.fetchNotifications()
+  const tasks = await taskStore.fetchTasks({ type: '2' })
+  assignedTasks.value = tasks.slice(0, 4)
 })
 </script>
 
@@ -398,6 +397,7 @@ onMounted(() => {
 .stats-title {
   font-size: 17px;
   font-weight: 700;
+  color:#1E293B
 }
 
 .stats-period {
@@ -514,6 +514,7 @@ onMounted(() => {
 
 .tasks-section {
   padding: 0 20px;
+  padding-bottom:80px;
 }
 
 .section-header {
@@ -526,6 +527,7 @@ onMounted(() => {
 .section-title {
   font-size: 17px;
   font-weight: 700;
+  color:#1E293B
 }
 
 .see-all-btn {

@@ -132,6 +132,7 @@ export const useTaskStore = defineStore('task', () => {
       })
   }
 
+  // 获取列表统计指标
   function fetchListStats(params) {
     loading.value = true
     return taskApi.getListStats(params)

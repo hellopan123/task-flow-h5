@@ -376,7 +376,7 @@ onMounted(async () => {
   position: relative;
   z-index: 10;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 50px 16px 20px;
+  padding: 20px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -671,11 +671,13 @@ onMounted(async () => {
   background: white;
   width: 100%;
   border-radius: 24px 24px 0 0;
-  max-height: 80vh;
-  overflow-y: auto;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .dialog-header {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -694,7 +696,10 @@ onMounted(async () => {
 }
 
 .dialog-body {
+  flex: 1;
   padding: 20px;
+  overflow-y: auto;
+  max-height: calc(85vh - 140px);
 }
 
 .form-item {
@@ -785,9 +790,12 @@ onMounted(async () => {
 }
 
 .dialog-footer {
+  flex-shrink: 0;
   display: flex;
   gap: 12px;
   padding: 16px 20px 24px;
+  background: white;
+  border-top: 1px solid #f1f5f9;
 }
 
 .btn-cancel, .btn-confirm {

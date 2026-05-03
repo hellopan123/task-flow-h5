@@ -157,6 +157,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import {showToast} from 'vant'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -183,9 +184,14 @@ const agreeTerms = ref(false)
 
 const sendCode = async () => {
   if (!registerForm.phone) {
-    alert('请输入手机号')
+    showToast('请输入手机号')
     return
   }
+  const phoneRegex = /^1[3-9]\d{9}$/
+    if (!phoneRegex.test(registerForm.phone)) {
+      showToast('请输入正确的手机号格式')
+      return
+    }
 
   try {
     await userStore.sendSmsCode(registerForm.phone, 'register')
@@ -197,25 +203,34 @@ const sendCode = async () => {
       }
     }, 1000)
   } catch (error) {
-    alert('发送验证码失败')
+    showToast(error.message || '发送验证码失败')
   }
 }
 
 const handleRegister = async () => {
   const { nickname, phone, code, password, confirmPassword } = registerForm
 
-  if (!nickname || !phone || !code || !password || !confirmPassword) {
-    alert('请填写完整信息')
+  if (!code) {
+    showToast('请输入验证码')
+    return
+  }
+  if (code.length !== 6) {
+    showToast('请输入正确的验证码格式')
     return
   }
 
   if (password !== confirmPassword) {
-    alert('两次密码输入不一致')
+    showToast('两次密码输入不一致')
     return
   }
 
   if (password.length < 6) {
-    alert('密码长度至少6位')
+    showToast('密码长度至少6位')
+    return
+  }
+
+  if (!nickname || !phone || !code || !password || !confirmPassword) {
+    showToast('请填写完整信息')
     return
   }
 
@@ -225,7 +240,7 @@ const handleRegister = async () => {
     await userStore.register(phone, password, code, nickname)
     router.push('/home')
   } catch (error) {
-    alert('注册失败，请重试')
+    showToast('注册失败，请重试')
   } finally {
     loading.value = false
   }
@@ -406,7 +421,6 @@ const handleRegister = async () => {
 }
 
 .form-input {
-  flex: 1;
   padding: 14px 12px;
   font-size: 15px;
   background: transparent;
@@ -418,7 +432,7 @@ const handleRegister = async () => {
 }
 
 .code-input {
-  max-width: 90px;
+  /* max-width: 90px; */
 }
 
 .code-btn {
@@ -429,6 +443,7 @@ const handleRegister = async () => {
   border-radius: 8px;
   white-space: nowrap;
   transition: all 0.3s;
+  flex: 1;
 }
 
 .code-btn:hover:not(:disabled) {

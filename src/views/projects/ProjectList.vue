@@ -234,44 +234,45 @@ onMounted(() => {
 }
 
 .navbar {
-  background: white;
-  padding: 56px 16px 16px;
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #F1F5F9;
 }
 
-.back-btn {
-  width: 40px;
-  height: 40px;
+.back-btn, .more-btn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: #F8FAFC;
-  color: #64748B;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  color: white;
 }
 
 .back-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .navbar-title {
   font-size: 18px;
-  font-weight: 700;
-  color: #1E293B;
+  font-weight: 600;
+  color: white;
 }
 
 .add-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #667EEA, #764BA2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
   color: white;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }

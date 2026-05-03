@@ -233,7 +233,7 @@ onMounted(async () => {
   position: relative;
   z-index: 10;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 50px 16px 20px;
+  padding: 20px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;

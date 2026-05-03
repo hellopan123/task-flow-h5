@@ -457,7 +457,7 @@ onUnmounted(()=>{
   position: relative;
   z-index: 10;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 50px 16px 20px;
+  padding: 20px 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -493,7 +493,7 @@ onUnmounted(()=>{
   padding: 0 16px;
   margin: 0 16px;
   border-radius: 12px;
-  margin-top: -20px;
+  margin-top: -10px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
