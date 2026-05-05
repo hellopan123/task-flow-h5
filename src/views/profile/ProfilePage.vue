@@ -132,7 +132,7 @@
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </div>
-      <div class="menu-item">
+      <!-- <div class="menu-item">
         <div class="menu-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
@@ -145,7 +145,7 @@
         <svg class="menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 18l6-6-6-6"/>
         </svg>
-      </div>
+      </div> -->
       <div class="menu-item">
         <div class="menu-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">

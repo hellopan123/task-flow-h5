@@ -126,7 +126,7 @@
         </div>
         <div class="dialog-body">
           <div class="form-item">
-            <label>需求名称 *</label>
+            <label>需求名称 <span class="required">*</span></label>
             <input v-model="newRequirement.name" type="text" placeholder="请输入需求名称" maxlength="200" />
           </div>
           <div class="form-item">
@@ -707,7 +707,7 @@ onMounted(async () => {
 }
 
 .form-item label {
-  display: block;
+  display: table;
   margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
@@ -823,5 +823,8 @@ onMounted(async () => {
   background: #c4c4c4;
   box-shadow: none;
   cursor: not-allowed;
+}
+.required{
+  color:red;
 }
 </style>

@@ -178,7 +178,6 @@ const unreadCount = computed(() => notificationStore.unreadCount)
 const currentDay = ref('')
 const currentWeek = ref('')
 const currentYear = ref('')
-
 const assignedTasks = ref([]);
 
 const taskStatsList = computed(() => [
